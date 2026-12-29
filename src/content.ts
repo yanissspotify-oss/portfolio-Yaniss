@@ -448,10 +448,11 @@ export const masterProjects: Detail[][] = [
   ],
 ]
 
-/** Projets montrés dans la version courte, dans l'ordre du parcours. */
-const ESSENTIAL = ['suisse-2050', 'graviere']
-export const essentialProjects = masterProjects.flat().filter((p) => ESSENTIAL.includes(p.id))
-export const essentialSign = 'Master'
+/** Version courte : tous les projets, regroupés par diplôme. `sign` est écrit sur le panneau. */
+export const essentialProjects = {
+  bachelor: { sign: 'Bachelor', projects: bachelorProjects },
+  master: { sign: 'Master', projects: masterProjects.flat() },
+}
 
 export const assistant: Role = {
   theme: 'assistant',

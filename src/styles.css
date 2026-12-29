@@ -426,8 +426,6 @@ button .demo-go { background: none; color: inherit; border: 2px dashed currentCo
 .page .tag.dates { font-size: 27px; padding: 12px 18px; transform: rotate(-3deg); }
 .page .job .dates { font-size: 21px; }
 .page .degree-text { padding: 32px 26px 26px; }
-.page .no-photo .step-blob { inset: 24px -6px -26px; }
-.page .no-photo .degree-text { padding: 44px 34px 34px; }
 .page .degree h2, .page .job h2 { font-size: 24px; }
 .page .photo { width: 84%; height: auto; border-radius: 34px; margin: 0 auto; }
 .page .place { margin: -14px auto 0; max-width: 100%; }

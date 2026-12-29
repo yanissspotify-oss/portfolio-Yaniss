@@ -37,7 +37,7 @@ export function useDescent(enabled: boolean, layout: Layout, track: RefObject<HT
       if (frame % 12 === 0) {
         const step = steps.findLast((s) => s.getBoundingClientRect().top < top + y)
         const here = step?.classList
-        // Version courte : la toque arrive juste après le diplôme ou le dernier projet.
+        // Version courte : la toque arrive après le dernier projet du diplôme.
         const graduated = step?.hasAttribute('data-cap') && step.getBoundingClientRect().bottom < top + y + 60
         hat = graduated ? 'cap' : here?.contains('job') || here?.contains('ems') || here?.contains('ehs') ? 'helmet' : here?.contains('jobs') || here?.contains('assistant') ? 'cap' : null
       }

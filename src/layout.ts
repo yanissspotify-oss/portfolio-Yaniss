@@ -130,15 +130,21 @@ function build(route: Route) {
     return { x, tasks: boxes }
   }
 
+  /** Version courte : un panneau, puis tous les projets du diplôme. */
+  const picks = (count: number) => ({ sign: take(SIGN_W + 70), cards: Array.from({ length: count }, () => take(CARD_STEP)) })
+
   const maturite = full ? take(740) : null
-  const bachelor = take(full ? 592 : 790)
+  const bachelor = take(full ? 592 : 640)
   const bachelorPlaces = full ? years(bachelorYears, bachelorYears.map((_, i) => (i === bachelorYears.length - 1 ? bachelorProjects.length : 0))) : []
   const jobsPlace = full ? role(jobs.tasks, 390) : null
+  const bachelorPicks = full ? null : picks(essentialProjects.bachelor.projects.length)
+  const bachelorEnd = cursor
+  if (!full) cursor += 190
   const master = take(full ? 592 : 640)
   const masterPlaces = full ? years(masterYears, masterProjects.map((p) => p.length)) : []
-  const picks = full ? null : { sign: take(SIGN_W + 70), cards: essentialProjects.map(() => take(CARD_STEP)) }
-  const picksEnd = cursor
-  if (picks) cursor += 190
+  const masterPicks = full ? null : picks(essentialProjects.master.projects.length)
+  const masterEnd = cursor
+  if (!full) cursor += 190
   const assistantPlace = full ? role(assistant.tasks, 410) : null
   const rwbPlace = role(rwb.tasks, 590)
   const takedaX = take(1240)
@@ -148,8 +154,8 @@ function build(route: Route) {
 
   // La toque arrive une fois le dernier projet passé, avec quelques confettis (voir walker.ts).
   const hats: HatZone[] = [
-    { hat: 'cap', from: jobsPlace ? jobsPlace.x + 30 : bachelor + 590, to: master - 40 },
-    { hat: 'cap', from: assistantPlace ? assistantPlace.x + 30 : picksEnd - 60, to: rwbPlace.x - 60 },
+    { hat: 'cap', from: jobsPlace ? jobsPlace.x + 30 : bachelorEnd - 60, to: master - 40 },
+    { hat: 'cap', from: assistantPlace ? assistantPlace.x + 30 : masterEnd - 60, to: rwbPlace.x - 60 },
     { hat: 'helmet', from: rwbPlace.x - 20, to: contact - 60 },
   ]
 
@@ -179,7 +185,7 @@ function build(route: Route) {
     maxPush: Math.max(...Object.values(bubbles).map((b) => b.push)),
     hatAt: (x: number) => hats.find((z) => x > z.from && x < z.to)?.hat ?? null,
     place: {
-      maturite, bachelor, jobs: jobsPlace, master, picks, assistant: assistantPlace, rwb: rwbPlace, takeda: takedaX, takedaRoles, contact,
+      maturite, bachelor, jobs: jobsPlace, master, bachelorPicks, masterPicks, assistant: assistantPlace, rwb: rwbPlace, takeda: takedaX, takedaRoles, contact,
       bachelorYears: bachelorPlaces, masterYears: masterPlaces,
     },
   }
