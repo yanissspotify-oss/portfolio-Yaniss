@@ -1,73 +1,545 @@
-// Tous les textes du site. C'est le seul fichier à modifier pour changer un mot, une date ou un cours.
+// Tous les textes du site. C'est le seul fichier à modifier pour changer un mot, une date, un lien ou un cours.
 
-export type CourseFamily = {
-  id: string
-  name: string
-  theme: 'maths' | 'environnement'
-  courses: string[]
-}
+export type CourseTheme = 'maths' | 'environnement' | 'energie' | 'data'
+export type CourseFamily = { id: string; name: string; theme: CourseTheme; courses: string[] }
+export type Year = { id: string; title: string; dates: string; families: CourseFamily[] }
 
-export type Project = {
+export type CardTheme =
+  | 'solaire' | 'film' | 'villes' | 'suisse' | 'graviere' | 'verre' | 'microbes' | 'glycerol'
+  | 'jobs' | 'assistant' | 'rwb' | 'takeda'
+
+/** Une carte (projet ou expérience) : titre et résumé visibles, le reste au clic. */
+export type Detail = {
   id: string
-  period: string
+  theme: CardTheme
   title: string
   summary: string
-  duration: string
-  details: string[]
+  /** Petite étiquette de la carte : durée ou dates. */
+  tag: string
+  /** Contexte affiché dans le panneau. */
+  context: string
+  sections: { title?: string; points: string[] }[]
+  link?: { label: string; url: string }
 }
 
+/** Mettre l'adresse à la place de 'TODO' quand le site est en ligne. */
+export const TODO = 'TODO'
+
+export type Demo = { id: string; name: string; text: string; url: string }
+
 export const site = {
-  heading: 'Parcours',
+  title: 'Yaniss Augot, ingénieur en environnement EPFL',
   scrollHint: 'Défiler pour avancer',
-  courseWord: { one: 'cours', many: 'cours' },
+  courses: 'cours',
   close: 'Fermer',
-  openProject: 'Voir le projet',
+  seeDetails: 'Voir les détails',
+  seeProject: 'Voir le projet',
+  openSite: 'Ouvrir le site',
+  soon: 'Bientôt en ligne',
+}
+
+export const home = {
+  name: 'Yaniss Augot',
+  job: 'Ingénieur en environnement EPFL, mineur en énergie',
+  intro: 'Mes études et mes projets m’ont donné envie d’explorer plusieurs domaines :',
+  // Le dernier domaine est précédé de « et surtout l’ ».
+  fields: [
+    { before: 'l’', word: 'énergie' },
+    { before: ', l’', word: 'environnement' },
+    { before: ', la ', word: 'durabilité' },
+    { before: ', et surtout l’', word: 'analyse de données' },
+  ],
+  about: 'Ce portfolio est la version vivante et plus complète de mon CV. Bonne balade !',
+  photoAlt: 'Portrait de Yaniss Augot',
+  start: 'Voir mon parcours',
+  cv: 'Télécharger mon CV',
+  personal: {
+    title: 'Projets personnels',
+    demos: [
+      {
+        id: 'youstats',
+        name: 'YouStats',
+        text: 'Mes statistiques YouTube en tableau de bord. On peut aussi y charger ses propres données, à demander via Google Takeout.',
+        url: 'https://youtube-stats-three.vercel.app',
+      },
+      {
+        id: 'spotistats',
+        name: 'SpotiStats',
+        text: 'Mes statistiques d’écoute Spotify. On peut aussi y charger ses propres données, à demander à Spotify.',
+        url: TODO,
+      },
+      {
+        id: 'timelinewrapped',
+        name: 'TimelineWrapped',
+        text: 'Mes déplacements Google Maps mis en images.',
+        url: TODO,
+      },
+    ] as Demo[],
+  },
+  academic: {
+    title: 'Projet académique',
+    demos: [
+      {
+        id: 'energy',
+        name: 'Energy Project',
+        text: 'Cartographie énergétique d’un site de production, issue de mon projet de master chez Takeda.',
+        url: 'https://energy-mapping.vercel.app',
+      },
+    ] as Demo[],
+  },
+}
+
+export const journey = { title: 'Parcours', timelineLabel: 'Étapes du parcours' }
+
+/** Libellés de la frise du bas. */
+export const stops = {
+  maturite: '2019',
+  bachelor: 'Bachelor',
+  master: 'Master',
+  rwb: 'RWB',
+  takeda: 'Takeda',
+  contact: 'Contact',
+}
+
+export const maturite = {
+  dates: '2016–2019',
+  title: 'Maturité gymnasiale scientifique',
+  subtitle: 'Physique et application des maths',
+  school: 'Lycée Denis-de-Rougemont',
+  place: 'Neuchâtel',
+  photoAlt: 'La façade jaune du lycée Denis-de-Rougemont',
 }
 
 export const bachelor = {
   dates: '2019–2023',
   title: 'Bachelor en sciences et ingénierie de l’environnement',
+  subtitle: '',
   school: 'EPFL',
   place: 'Écublens',
   photoAlt: 'Les lettres rouges EPFL devant le Rolex Learning Center',
 }
 
-export const year1 = {
-  title: '1ère année',
-  dates: '2019–2020',
-  families: [
+export const bachelorYears: Year[] = [
+  {
+    id: 'b1',
+    title: '1ère année',
+    dates: '2019–2020',
+    families: [
+      {
+        id: 'b1-maths',
+        name: 'Maths, physique & code',
+        theme: 'maths',
+        courses: [
+          'Physique (mécanique)',
+          'Analyse mathématique',
+          'Algèbre linéaire',
+          'Chimie générale avancée',
+          'Physique (thermodynamique)',
+          'Probabilités & statistiques',
+          'Programmation (Python)',
+        ],
+      },
+      {
+        id: 'b1-env',
+        name: 'Environnement',
+        theme: 'environnement',
+        courses: ['Ingénierie environnementale', 'Biologie', 'Géomatique'],
+      },
+    ],
+  },
+  {
+    id: 'b2',
+    title: '2ème année',
+    dates: '2020–2021',
+    families: [
+      {
+        id: 'b2-maths',
+        name: 'Maths, physique & code',
+        theme: 'maths',
+        courses: [
+          'Mécanique des fluides',
+          'Analyse mathématique',
+          'Physique (électromagnétisme)',
+          'Probabilités & statistiques avancées',
+          'Programmation (C, Matlab, R, SQL)',
+        ],
+      },
+      {
+        id: 'b2-env',
+        name: 'Environnement',
+        theme: 'environnement',
+        courses: [
+          'Science du sol',
+          'Écologie',
+          'Systèmes d’information géographique (SIG)',
+          'Chimie environnementale',
+          'Microbiologie',
+          'Chantier urbain',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'b3',
+    title: '3ème année',
+    dates: '2021–2022',
+    families: [
+      {
+        id: 'b3-maths',
+        name: 'Maths, physique & code',
+        theme: 'maths',
+        courses: [
+          'Optimisation et recherche opérationnelle',
+          'Analyse mathématique',
+          'Commande de systèmes dynamiques',
+          'Signaux, instruments et systèmes',
+        ],
+      },
+      {
+        id: 'b3-env',
+        name: 'Environnement',
+        theme: 'environnement',
+        courses: [
+          'Hydrologie',
+          'Hydraulique',
+          'Analyse de cycle de vie',
+          'Analyse de systèmes environnementaux',
+          'Physique-chimie de l’atmosphère',
+          'Télédétection',
+          'Législation environnementale',
+          'Remédiation des sites',
+          'Valorisation des déchets',
+          'Écosystèmes',
+          'Traitement des eaux',
+        ],
+      },
+    ],
+  },
+]
+
+export const bachelorProjects: Detail[] = [
+  {
+    id: 'acv-solaire',
+    theme: 'solaire',
+    title: 'ACV de panneaux solaires en Norvège',
+    summary: 'Le photovoltaïque est-il vraiment avantageux dans un pays à l’électricité déjà renouvelable ?',
+    tag: 'Projet de 4 mois',
+    context: 'Bachelor, 3ème année',
+    sections: [
+      {
+        points: [
+          'Analyse de cycle de vie complète, du berceau à la tombe : fabrication, transport, exploitation, fin de vie.',
+          'Bénéfice environnemental réel évalué face à l’électricité du réseau norvégien.',
+        ],
+      },
+    ],
+  },
+]
+
+export const jobs: Detail = {
+  id: 'jobs',
+  theme: 'jobs',
+  title: 'Jobs étudiants',
+  summary: 'Deux emplois à 20 % autour du dossier de santé : CARA et MonDossierSanté.',
+  tag: '2022–2023',
+  context: 'À 20 %',
+  sections: [
     {
-      id: 'b1-maths',
-      name: 'Maths, physique & code',
-      theme: 'maths',
-      courses: [
-        'Physique (mécanique)',
-        'Analyse mathématique',
-        'Algèbre linéaire',
-        'Chimie générale avancée',
-        'Physique (thermodynamique)',
-        'Probabilités & statistiques',
-        'Programmation (Python)',
+      title: 'CARA, canton de Vaud · avr.–sept. 2023, 20 %',
+      points: [
+        'Promotion du dossier électronique du patient auprès des cliniques, hôpitaux et médecins.',
+        'Analyse de données.',
       ],
     },
     {
-      id: 'b1-env',
-      name: 'Environnement',
-      theme: 'environnement',
-      courses: ['Ingénierie environnementale', 'Biologie', 'Géomatique'],
+      title: 'MonDossierSanté, Neuchâtel · sept. 2022–févr. 2023, 20 %',
+      points: ['Accompagnement des usagers et rédaction de fiches tutoriels.'],
     },
-  ] satisfies CourseFamily[],
+  ],
 }
 
-export const solarProject: Project = {
-  id: 'acv-solaire',
-  period: '3ème année',
-  title: 'ACV de panneaux solaires en Norvège',
-  summary:
-    'Le photovoltaïque est-il vraiment avantageux dans un pays à l’électricité déjà renouvelable ?',
-  duration: 'Projet de 4 mois',
+export const master = {
+  dates: '2023–2026',
+  title: 'Master en ingénierie de l’environnement, mineur en énergie',
+  subtitle: 'Spécialisation en computation, sensing & modelling',
+  school: 'EPFL',
+  place: 'Écublens',
+  photoAlt: '',
+}
+
+export const masterYears: Year[] = [
+  {
+    id: 'm1',
+    title: '1ère année',
+    dates: '2023–2024',
+    families: [
+      {
+        id: 'm1-data',
+        name: 'Data & mesure',
+        theme: 'data',
+        courses: [
+          'Applied data analysis',
+          'Sensor orientation',
+          'Sensing & spatial modeling for earth observation',
+        ],
+      },
+      {
+        id: 'm1-env',
+        name: 'Environnement',
+        theme: 'environnement',
+        courses: [
+          'Processus atmosphériques',
+          'Air pollution',
+          'Traitement des eaux et des eaux usées',
+          'Évaluation de la durabilité des systèmes urbains',
+        ],
+      },
+      {
+        id: 'm1-energie',
+        name: 'Énergie',
+        theme: 'energie',
+        courses: [
+          'Conversion des énergies',
+          'Énergies renouvelables',
+          'Introduction à l’ingénierie nucléaire',
+          'Principles of power systems',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'm2',
+    title: '2ème année',
+    dates: '2024–2025',
+    families: [
+      { id: 'm2-data', name: 'Data & mesure', theme: 'data', courses: ['Analyses statistiques multivariées'] },
+      {
+        id: 'm2-env',
+        name: 'Environnement',
+        theme: 'environnement',
+        courses: ['Phénomènes de transport des fluides', 'Ingénierie des déchets solides'],
+      },
+      {
+        id: 'm2-energie',
+        name: 'Énergie',
+        theme: 'energie',
+        courses: ['Analyse de cycle de vie des systèmes d’énergie', 'Projet en énergie'],
+      },
+    ],
+  },
+]
+
+/** Projets du master, rangés par année (même ordre que masterYears). */
+export const masterProjects: Detail[][] = [
+  [
+    {
+      id: 'film',
+      theme: 'film',
+      title: 'Prédire le succès d’un film',
+      summary: 'Machine learning pour prédire la note IMDb et les recettes au box-office.',
+      tag: 'Projet de 4 mois',
+      context: 'Master, 1ère année',
+      sections: [
+        {
+          points: [
+            'Environ 40 000 films : acteurs principaux (sexe, âge, notoriété), synopsis, pays de production, thèmes.',
+            'Modèles prédisant les revenus et la note IMDb à partir de ces paramètres.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'villes',
+      theme: 'villes',
+      title: 'Noter la durabilité des villes',
+      summary: 'Une note de durabilité et de qualité de vie pour comparer des villes.',
+      tag: 'Projet de 2 mois',
+      context: 'Master, 1ère année',
+      sections: [
+        {
+          points: [
+            'Une dizaine d’indicateurs : propreté de l’eau, coût de la vie, CO₂, pollution lumineuse et sonore, pauvreté, « walkability », transports en commun, chômage, pouvoir d’achat.',
+            'Indice agrégé et classement des villes.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'suisse-2050',
+      theme: 'suisse',
+      title: 'Quelles énergies pour la Suisse en 2050 ?',
+      summary: 'Évaluation économique (CAPEX et OPEX) de la transition net-zéro.',
+      tag: 'Projet de 2 mois',
+      context: 'Master, 1ère année',
+      sections: [
+        {
+          points: [
+            'Comparaison des énergies utilisables en Suisse et des baisses de prix probables selon les avancées technologiques.',
+            'Diagramme de Sankey attribuant un type d’énergie à chaque secteur, pour estimer CAPEX et OPEX annuels jusqu’en 2050.',
+          ],
+        },
+      ],
+    },
+  ],
+  [
+    {
+      id: 'graviere',
+      theme: 'graviere',
+      title: 'Impact d’une gravière sur la nappe phréatique et la biodiversité',
+      summary: 'Modélisation de la nappe et suivi du site, dans la plaine du Rhône.',
+      tag: 'Projet de 4 mois',
+      context: 'Master, 2ème année, avec Holcim',
+      sections: [
+        {
+          points: [
+            'Modélisation de la nappe avec MODFLOW, dans la plaine du Rhône, en Valais.',
+            'Analyses chimiques, suivi des néophytes envahissantes et d’une espèce d’oiseau sur le site.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'verre',
+      theme: 'verre',
+      title: 'Verre ou plastique au laboratoire ?',
+      summary: 'Analyse de cycle de vie d’ustensiles de laboratoire.',
+      tag: 'Projet de 4 mois',
+      context: 'Master, 2ème année',
+      sections: [
+        {
+          points: [
+            'Verrerie réutilisable comparée au plastique à usage unique : production, utilisation, fin de vie.',
+            'Consommations d’énergie et d’eau du lavage et de l’autoclave.',
+            'Scénarios d’utilisation et de fin de vie (incinération, durée de vie), analyses de sensibilité.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'microbes',
+      theme: 'microbes',
+      title: 'Les microbes qui produisent du méthane',
+      summary: 'Analyse de réseaux microbiens pour améliorer la production de biométhane.',
+      tag: 'Projet de 4 mois',
+      context: 'Master, 2ème année',
+      sections: [
+        {
+          points: [
+            'Graphes de co-occurrence pour identifier les micro-organismes qui favorisent ou inhibent la production dans les digesteurs anaérobies.',
+            'Définition d’une communauté microbienne type associée à une production élevée.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'glycerol',
+      theme: 'glycerol',
+      title: 'De l’électricité à partir du glycérol',
+      summary: 'Conversion électrochimique du glycérol.',
+      tag: 'Projet de 4 mois',
+      context: 'Master, 2ème année',
+      sections: [{ points: ['Variation des paramètres du procédé pour optimiser la production d’électricité.'] }],
+    },
+  ],
+]
+
+export const assistant: Detail = {
+  id: 'assistant',
+  theme: 'assistant',
+  title: 'Assistant de cours, analyses multivariées',
+  summary: 'Refonte du cours en notebooks R.',
+  tag: 'Juin–nov. 2025',
+  context: 'EPFL',
+  sections: [
+    {
+      points: [
+        'Refonte du cours en notebooks R : statistiques multivariées, tests d’hypothèses, arbres de décision et boosted trees.',
+        'Exercices, corrections et quiz.',
+      ],
+    },
+  ],
+}
+
+export const rwb = {
+  dates: 'Sept. 2025–févr. 2026',
+  title: 'Stagiaire ingénieur hydraulicien',
+  company: 'RWB Valais SA',
+  place: 'Martigny',
+  detail: {
+    id: 'rwb',
+    theme: 'rwb',
+    title: 'Les réseaux d’eau des communes',
+    summary: 'Modélisation des réseaux d’eau et automatisation du traitement des données d’inspection.',
+    tag: 'Stage',
+    context: 'RWB Valais SA, Martigny',
+    sections: [
+      {
+        points: [
+          'Modélisation de réseaux d’évacuation et de distribution des eaux pour des communes ; appui sur des projets de STEP.',
+          'Automatisation du traitement des données d’inspection (Python, SQL, QGIS) et transformation d’abaques hydrauliques en modèles de calcul.',
+          'Évaluation d’appels d’offres et suivi de chantiers avec les chefs de projet, dont le contrôle des prix.',
+          'Proposition « ville éponge » pour un prix : comment encourager les villes à se lancer.',
+        ],
+      },
+    ],
+  } as Detail,
+}
+
+export const takeda = {
+  dates: 'Avr.–sept. 2026',
+  title: 'Takeda Pharmaceuticals',
+  place: 'Neuchâtel',
+  highlight: { before: 'Jusqu’à', figure: '500 000 CHF', after: 'd’économies par an' },
   details: [
-    'Analyse de cycle de vie complète, du berceau à la tombe : fabrication, transport, exploitation, fin de vie.',
-    'Bénéfice environnemental réel évalué face à l’électricité du réseau norvégien.',
+    {
+      id: 'ems',
+      theme: 'takeda',
+      title: 'Chef de projet, Energy Management System',
+      summary: 'Réduire les consommations d’électricité, d’eau et de gaz d’un site de production.',
+      tag: 'Projet de master, note 5.75/6',
+      context: 'Takeda, Neuchâtel',
+      sections: [
+        {
+          points: [
+            'Jusqu’à 500 000 CHF d’économies chiffrées par an.',
+            'Audit énergétique : cartographie des utilités (vapeur, froid, CVC, eau, électricité), données de 180 points de mesure.',
+            'Analyse en Python de deux ans de consommations et de factures : baseline, surconsommations, fuites, indicateurs de performance (ISO 50001).',
+            'Solutions étudiées : CVC, tours de refroidissement, pompes à chaleur, récupération de chaleur, photovoltaïque.',
+            'Initiation à l’estimation de CAPEX et aux appels d’offres.',
+          ],
+        },
+      ],
+      link: { label: 'Voir le projet', url: 'https://energy-mapping.vercel.app' },
+    },
+    {
+      id: 'ehs',
+      theme: 'takeda',
+      title: 'Stagiaire EHS',
+      summary: 'Digitaliser les permis de travail et suivre les risques du site.',
+      tag: 'Stage',
+      context: 'Takeda, Neuchâtel',
+      sections: [
+        {
+          points: [
+            'Applications Power Apps pour digitaliser les permis de travail et le suivi des entrées et sorties du site.',
+            'Tableaux de bord Power BI : permis à risque, détection des co-activités, alertes de renouvellement des formations.',
+          ],
+        },
+      ],
+    },
+  ] as Detail[],
+}
+
+export const arrival = {
+  title: 'Contact',
+  available: 'Disponible immédiatement',
+  place: 'Lausanne',
+  email: 'augotyaniss@gmail.com',
+  emailButton: 'M’écrire',
+  linkedin: { label: 'linkedin.com/in/yaniss-augot', button: 'LinkedIn', url: 'https://www.linkedin.com/in/yaniss-augot' },
+  skills: [
+    { title: 'Données & programmation', items: ['Python', 'Excel', 'Power BI', 'Power Apps', 'SQL', 'R', 'Matlab', 'C'] },
+    { title: 'Ingénierie', items: ['QGIS', 'MODFLOW', 'OpenLCA', 'MS Visio'] },
+    { title: 'Langues', items: ['français (langue maternelle)', 'anglais (C1)', 'allemand (B1–B2)'] },
   ],
 }

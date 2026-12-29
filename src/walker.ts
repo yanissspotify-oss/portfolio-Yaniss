@@ -27,6 +27,7 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 const ease = (t: number) => t * t * (3 - 2 * t)
 const frac = (v: number) => v - Math.floor(v)
+const facingTilt = (f: number) => f * 5
 const toward = (v: number, target: number, rate: number, dt: number) =>
   lerp(v, target, 1 - Math.exp(-rate * dt))
 
@@ -42,6 +43,8 @@ export class Walker {
   private dir = 1
   private stillFor = 1
   private active = false
+  private wave = 0
+  private hats = { cap: 0, helmet: 0 }
 
   constructor(private root: SVGGElement) {
     root.querySelectorAll<SVGElement>('[data-part]').forEach((el) => {
@@ -54,7 +57,7 @@ export class Walker {
     this.last = null
   }
 
-  update(d: number, dt: number, time: number) {
+  update(d: number, dt: number, time: number, hat: 'cap' | 'helmet' | null = null, waving = false) {
     if (this.last === null || Math.abs(d - this.last) > 900) {
       this.last = d
       this.speed = this.go = this.run = 0
@@ -88,6 +91,12 @@ export class Walker {
       this.feet.forEach((f, i) => this.stepFoot(f, frac(this.phase + i / 2), d, reach, stance, dt))
     } else {
       this.feet.forEach((f, i) => this.settleFoot(f, this.feet[1 - i], d, i ? -13 : 13, dt))
+    }
+    this.wave = toward(this.wave, waving && !this.active ? 1 : 0, 7, dt)
+    for (const name of ['cap', 'helmet'] as const) {
+      this.hats[name] = toward(this.hats[name], hat === name ? 1 : 0, 12, dt)
+      const v = this.hats[name]
+      this.set(name, `translate(0 ${-20 - (1 - v) * 26}) rotate(${(1 - v) * 30 + facingTilt(this.facing)}) scale(${v < 0.01 ? 0 : v})`)
     }
     this.pose(d, time, stance)
   }
@@ -179,8 +188,9 @@ export class Walker {
       const side = i ? 1 : -1
       const walkAngle = -side * swing * lerp(27, 48, run) + 4 * facing
       const restAngle = side * -(17 + breath * 1.6)
-      const upper = lerp(restAngle, walkAngle, go)
-      const bend = lerp(side * 7, facing * lerp(18, 78, run), go)
+      const w = i === 0 ? this.wave : 0 // il salue du bras avant
+      const upper = lerp(lerp(restAngle, walkAngle, go), 128 * facing, w)
+      const bend = lerp(lerp(side * 7, facing * lerp(18, 78, run), go), (28 + Math.sin(time * 9) * 24) * facing, w)
       const a = (upper * Math.PI) / 180
       const b = ((upper + bend) * Math.PI) / 180
       const sx = neckX

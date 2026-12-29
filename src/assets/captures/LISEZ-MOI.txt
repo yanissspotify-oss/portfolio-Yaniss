@@ -1,0 +1,1 @@
+Déposer ici youstats.png, spotistats.png, timelinewrapped.png et energy.png : ils remplacent automatiquement les illustrations.

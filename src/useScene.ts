@@ -1,43 +1,103 @@
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useEffect, type RefObject } from 'react'
-import { SCROLL_RATIO, WALKER_AT, WORLD_WIDTH } from './layout'
+import { groundPath, groundY, hatAt, SCROLL_RATIO, STAGE_HEIGHT, stopXs, WALKER_AT, WORLD_WIDTH, type StopId } from './layout'
 import { Walker } from './walker'
 
 gsap.registerPlugin(ScrollTrigger)
 
 type Refs = {
+  hero: RefObject<HTMLElement | null>
   track: RefObject<HTMLElement | null>
   world: RefObject<HTMLDivElement | null>
   backdrop: RefObject<HTMLDivElement | null>
-  figure: RefObject<SVGGElement | null>
+  figure: RefObject<SVGSVGElement | null>
+  marker: RefObject<HTMLSpanElement | null>
+}
+export type SceneApi = {
+  /** Amène un rectangle de l'écran entièrement dans la vue. */
+  reveal: (r: DOMRect) => void
+  goTo: (stop: StopId) => void
+}
+type Events = { onMove: () => void; onStop: (stop: StopId) => void }
+
+const STOPS = Object.entries(stopXs) as [StopId, number][]
+const isLocked = () => document.documentElement.classList.contains('locked')
+
+/** Trajet du bonhomme entre l'accueil et le début du chemin, en unités. */
+function buildTrail(from: { x: number; y: number }, to: { x: number; y: number }) {
+  const c1 = { x: from.x + 10, y: from.y + 330 }
+  const c2 = { x: to.x - 440, y: to.y - 20 }
+  const N = 120
+  const pts = Array.from({ length: N + 1 }, (_, i) => {
+    const t = i / N
+    const k = 1 - t
+    const at = (a: 'x' | 'y') => k ** 3 * from[a] + 3 * k * k * t * c1[a] + 3 * k * t * t * c2[a] + t ** 3 * to[a]
+    return { x: at('x'), y: at('y'), walked: 0 }
+  })
+  // Distance de marche signée jusqu'à l'arrivée : il se tourne vers l'endroit où il va.
+  for (let i = N - 1; i >= 0; i--) {
+    const a = pts[i]
+    const b = pts[i + 1]
+    a.walked = b.walked - Math.hypot(b.x - a.x, b.y - a.y) * 0.8 * (b.x >= a.x ? 1 : -1)
+  }
+  return {
+    d: `M${from.x} ${from.y}C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${to.x} ${to.y}`,
+    at(t: number) {
+      const f = t * N
+      const i = Math.min(N - 1, Math.floor(f))
+      const mix = (k: 'x' | 'y' | 'walked') => pts[i][k] + (pts[i + 1][k] - pts[i][k]) * (f - i)
+      return { x: mix('x'), y: mix('y'), walked: mix('walked') }
+    },
+  }
 }
 
-export type SceneApi = { reveal: (fromPx: DOMRect) => void }
-
-/** Défilement vertical → déplacement horizontal du décor, et marche du bonhomme. */
-export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi | null>, onMove: () => void) {
+/** Défilement vertical → descente depuis l'accueil, puis déplacement horizontal du décor. */
+export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi | null>, events: Events) {
   useEffect(() => {
     if (!enabled) return
+    const root = document.documentElement
+    const hero = refs.hero.current!
     const track = refs.track.current!
     const stage = track.firstElementChild as HTMLElement
     const world = refs.world.current!
     const backdrop = refs.backdrop.current!
-    const walker = new Walker(refs.figure.current!)
+    const figure = refs.figure.current!
+    const marker = refs.marker.current!
+    const heroTrail = hero.querySelector('.trail path')!
+    const worldTrail = world.querySelector('.trail-end')!
+    const ground = world.querySelector('.ground')!
+    const walker = new Walker(figure)
     const state = { p: 0 }
+
     let unit = 1
+    let width = 0
+    let height = 0
     let view = 0 // largeur visible, en unités
     let travel = 0 // déplacement total, en unités
+    let floorTop = 0 // haut de la scène dans la page, en px
+    let trail = buildTrail({ x: 0, y: 0 }, { x: 1, y: 1 })
     let moved = false
+    let stop: StopId | null = null
 
     const reveals = [...world.querySelectorAll<HTMLElement | SVGElement>('[data-at]')]
 
     const measure = () => {
-      unit = Math.min(stage.clientHeight / 900, stage.clientWidth / 1200)
-      view = stage.clientWidth / unit
+      width = stage.clientWidth
+      height = stage.clientHeight
+      unit = Math.min(height / STAGE_HEIGHT, width / 1200)
+      view = width / unit
       travel = Math.max(0, WORLD_WIDTH - view)
-      track.style.setProperty('--u', `${unit}px`)
-      track.style.height = `${stage.clientHeight + travel * unit * SCROLL_RATIO}px`
+      root.style.setProperty('--u', `${unit}px`)
+      track.style.height = `${height + travel * unit * SCROLL_RATIO}px`
+      floorTop = 2 * height - STAGE_HEIGHT * unit
+      const end = view * WALKER_AT
+      // Pieds du bonhomme sur l'accueil : voir .hero-link dans styles.css.
+      trail = buildTrail({ x: view * 0.47, y: 716 - floorTop / unit }, { x: end, y: groundY(end) })
+      heroTrail.setAttribute('d', trail.d)
+      heroTrail.setAttribute('transform', `translate(0 ${floorTop}) scale(${unit})`)
+      worldTrail.setAttribute('d', trail.d)
+      ground.setAttribute('d', groundPath(end + 13, WORLD_WIDTH + 40))
       walker.reset()
     }
     measure()
@@ -47,6 +107,12 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
       ease: 'none',
       scrollTrigger: { trigger: track, start: 'top top', end: 'bottom bottom', scrub: 0.45, onRefreshInit: measure },
     })
+
+    // --- Flèches du clavier ---
+    let held = 0
+    let pressed = false
+    let pressedAt = 0
+    let velocity = 0
 
     const tick = (time: number, deltaMs: number) => {
       const dt = Math.min(0.05, Math.max(0.001, deltaMs / 1000))
@@ -59,64 +125,90 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
       const offset = state.p * travel
       world.style.transform = `translate3d(${-offset * unit}px,0,0)`
       backdrop.style.transform = `translate3d(${-offset * unit * 0.72}px,0,0)`
-      walker.update(offset + view * WALKER_AT, dt, time)
-      const edge = offset + view * 0.93
+
+      // Bonhomme : sur le sentier de descente, puis sur le chemin.
+      const down = Math.min(1, Math.max(0, window.scrollY / height))
+      let d = offset + view * WALKER_AT
+      let px = width * WALKER_AT
+      let py = height - STAGE_HEIGHT * unit
+      if (down < 1 && offset < 1) {
+        const at = trail.at(down)
+        d = view * WALKER_AT + at.walked
+        px = at.x * unit
+        py = floorTop + (at.y - groundY(d)) * unit - window.scrollY
+      }
+      figure.style.transform = `translate3d(${px}px,${py}px,0)`
+      walker.update(d, dt, time, down < 1 ? null : hatAt(d), travel - offset < 40)
+
+      const edge = down > 0.35 ? offset + view * 0.93 : -1
       for (let i = reveals.length - 1; i >= 0; i--) {
         if (Number(reveals[i].dataset.at) < edge) {
           reveals[i].classList.add('in')
           reveals.splice(i, 1)
         }
       }
+
+      // Frise : le repère avance régulièrement entre deux étapes.
+      let i = STOPS.length - 1
+      const goal = (k: number) => Math.min(travel, Math.max(0, STOPS[k][1]))
+      while (i > 0 && offset < goal(i) - 2) i--
+      const next = Math.min(STOPS.length - 1, i + 1)
+      const span = goal(next) - goal(i)
+      const f = (i + (span > 0 ? Math.min(1, (offset - goal(i)) / span) : 0)) / (STOPS.length - 1)
+      marker.style.transform = `translate3d(${f * 100}%,0,0)`
+      if (STOPS[i][0] !== stop) {
+        stop = STOPS[i][0]
+        events.onStop(stop)
+      }
       if (!moved && offset > 4) {
         moved = true
-        onMove()
+        events.onMove()
       }
     }
 
-    // --- Entrées : pavé tactile horizontal, flèches, focus clavier ---
-    let held = 0
-    let pressed = false
-    let pressedAt = 0
-    let velocity = 0
-    const locked = () => document.documentElement.classList.contains('locked')
-
-    const scrollTo = { y: 0 }
+    // --- Déplacements automatiques : frise, focus, ouverture d'une bulle ---
+    const auto = { y: 0 }
     const glide = (offset: number) => {
       const top = track.getBoundingClientRect().top + window.scrollY
-      scrollTo.y = window.scrollY
-      gsap.to(scrollTo, {
-        y: top + Math.min(travel, Math.max(0, offset)) * unit * SCROLL_RATIO,
-        duration: 0.7,
-        ease: 'power2.out',
+      const y = top + Math.min(travel, Math.max(0, offset)) * unit * SCROLL_RATIO
+      auto.y = window.scrollY
+      held = velocity = 0
+      gsap.to(auto, {
+        y,
+        duration: Math.min(2.4, Math.max(0.7, Math.abs(y - auto.y) / (4200 * unit))),
+        ease: 'power2.inOut',
         overwrite: true,
-        onUpdate: () => window.scrollTo(0, scrollTo.y),
+        onUpdate: () => window.scrollTo(0, auto.y),
       })
     }
-    // Amène un rectangle (à l'écran) entièrement dans la vue.
+    const stopGlide = () => gsap.killTweensOf(auto)
     api.current = {
+      goTo: (id) => glide(stopXs[id]),
       reveal: (r) => {
         const margin = 24 * unit
-        const width = stage.clientWidth
-        const shift =
-          r.left < margin ? r.left - margin : r.right > width - margin ? r.right - width + margin : 0
-        if (shift) glide(state.p * travel + shift / unit)
+        const shift = r.left < margin ? r.left - margin : r.right > width - margin ? r.right - width + margin : 0
+        const above = track.getBoundingClientRect().top > 2
+        if (shift || above) glide(state.p * travel + shift / unit)
       },
     }
 
     const onWheel = (e: WheelEvent) => {
-      if (locked() || e.ctrlKey) return
-      gsap.killTweensOf(scrollTo)
+      if (isLocked() || e.ctrlKey) return
+      stopGlide()
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
         e.preventDefault()
         window.scrollBy(0, e.deltaX * SCROLL_RATIO)
       }
     }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (locked() || e.altKey || e.ctrlKey || e.metaKey) return
+      if (isLocked() || e.altKey || e.ctrlKey || e.metaKey) return
       const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-      if (!d) return
+      if (!d) {
+        if (/^(Arrow|Page|Home|End| )/.test(e.key)) stopGlide()
+        return
+      }
       e.preventDefault()
-      gsap.killTweensOf(scrollTo)
+      stopGlide()
       if (!e.repeat) pressedAt = gsap.ticker.time
       held = d
       pressed = true
@@ -129,20 +221,26 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
     }
     const onFocus = (e: FocusEvent) => {
       const el = e.target as HTMLElement
-      if (el.matches(':focus-visible') && !el.closest('dialog'))
-        api.current?.reveal((el.closest('.family') ?? el).getBoundingClientRect())
+      if (!el.matches(':focus-visible') || el.closest('dialog')) return
+      // Taille finale, même si l'élément n'est pas encore apparu (il est alors réduit autour de son centre).
+      const box = el.closest<HTMLElement>('[data-at]') ?? el
+      const r = box.getBoundingClientRect()
+      const w = box.offsetWidth
+      api.current?.reveal(new DOMRect(r.left + (r.width - w) / 2 - 20 * unit, r.top, w + 60 * unit, r.height))
     }
 
     gsap.ticker.add(tick)
     window.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('touchstart', stopGlide, { passive: true })
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', release)
     world.addEventListener('focusin', onFocus)
     return () => {
       gsap.ticker.remove(tick)
-      gsap.killTweensOf(scrollTo)
+      stopGlide()
       window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('touchstart', stopGlide)
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', release)
@@ -151,7 +249,7 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
       tween.kill()
       api.current = null
       track.style.removeProperty('height')
-      track.style.removeProperty('--u')
+      root.style.removeProperty('--u')
       world.style.removeProperty('transform')
     }
   }, [enabled])

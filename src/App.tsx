@@ -1,127 +1,147 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import epfl from './assets/epfl.webp'
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react'
 import { Blob } from './components/Blob'
-import { CourseBubble } from './components/CourseBubble'
-import { ProjectCard } from './components/ProjectCard'
+import { Hero } from './components/Hero'
+import { Steps } from './components/Steps'
 import { WalkerFigure } from './components/WalkerFigure'
-import { bachelor, site, solarProject, year1 } from './content'
-import { groundPath, STAGE_HEIGHT, WORLD_WIDTH } from './layout'
+import { journey, site, stops } from './content'
+import { place, STAGE_HEIGHT, WORLD_WIDTH, type StopId } from './layout'
 import { etape, galet, rond } from './shapes'
+import { useDescent } from './useDescent'
 import { useScene, type SceneApi } from './useScene'
 
-// Sous 900 px, ou si les animations sont réduites : page verticale simple.
-const sceneQuery = matchMedia('(min-width: 900px) and (prefers-reduced-motion: no-preference)')
-const useSceneMode = () =>
-  useSyncExternalStore(
-    (cb) => {
-      sceneQuery.addEventListener('change', cb)
-      return () => sceneQuery.removeEventListener('change', cb)
-    },
-    () => sceneQuery.matches,
-  )
+const wide = matchMedia('(min-width: 900px)')
+const calm = matchMedia('(prefers-reduced-motion: reduce)')
+/** scene : défilement horizontal ; path : chemin vertical ; still : page simple, sans animation. */
+type Mode = 'scene' | 'path' | 'still'
+const readMode = (): Mode => (calm.matches ? 'still' : wide.matches ? 'scene' : 'path')
+const useMode = () =>
+  useSyncExternalStore((cb) => {
+    wide.addEventListener('change', cb)
+    calm.addEventListener('change', cb)
+    return () => {
+      wide.removeEventListener('change', cb)
+      calm.removeEventListener('change', cb)
+    }
+  }, readMode)
+
+const PALE = ['#FEF6D2', '#E3F6FF', '#E4F7EC', '#F2ECFE', '#FFEDEA']
+const SHAPES = [galet, rond, etape]
+const BACKDROP = Array.from({ length: Math.ceil((WORLD_WIDTH * 0.72 + 1700) / 560) }, (_, i) => ({
+  shape: SHAPES[i % 3],
+  color: PALE[i % PALE.length],
+  style: { '--x': 520 + i * 560, '--y': [60, 330, 80, 250][i % 4], '--w': 480 + (i % 3) * 60, '--h': 450 + ((i * 2) % 3) * 60 },
+}))
+
+const ARROWS = [...place.bachelorYears, ...place.masterYears].flatMap((p) => p.year.boxes)
 
 export function App() {
-  const scene = useSceneMode()
+  const mode = useMode()
+  const scene = mode === 'scene'
+  const hero = useRef<HTMLElement>(null)
   const track = useRef<HTMLElement>(null)
   const world = useRef<HTMLDivElement>(null)
   const backdrop = useRef<HTMLDivElement>(null)
-  const figure = useRef<SVGGElement>(null)
+  const figure = useRef<SVGSVGElement>(null)
+  const marker = useRef<HTMLSpanElement>(null)
   const api = useRef<SceneApi>(null)
   const [moved, setMoved] = useState(false)
+  const [stop, setStop] = useState<StopId>('maturite')
   const [openFamily, setOpenFamily] = useState<string | null>(null)
 
-  useScene(scene, { track, world, backdrop, figure }, api, () => setMoved(true))
+  useScene(scene, { hero, track, world, backdrop, figure, marker }, api, { onMove: () => setMoved(true), onStop: setStop })
+  useDescent(mode === 'path', track, figure)
+
+  // Les animations d'ambiance ne tournent que pour ce qui est à l'écran.
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.target.classList.toggle('live', e.isIntersecting)),
+      { rootMargin: '100px' },
+    )
+    document.querySelectorAll('.hero, .slot').forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     if (!openFamily) return
-    const zone = document.querySelector(`[data-family="${openFamily}"] .courses`)
+    const zone = document.querySelector<HTMLElement>(`[data-family="${openFamily}"] .courses`)
     if (zone) {
       // Taille finale du blob, sans la mise à l'échelle de l'animation d'ouverture.
-      const el = zone as HTMLElement
-      const r = el.offsetParent!.getBoundingClientRect()
-      api.current?.reveal(new DOMRect(r.left + el.offsetLeft, r.top + el.offsetTop, el.offsetWidth, el.offsetHeight))
+      const r = zone.offsetParent!.getBoundingClientRect()
+      api.current?.reveal(new DOMRect(r.left + zone.offsetLeft, r.top, zone.offsetWidth, zone.offsetHeight))
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenFamily(null)
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setOpenFamily(null)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [openFamily])
 
+  const start = (e: MouseEvent) => {
+    if (!api.current) return
+    e.preventDefault()
+    api.current.goTo('maturite')
+  }
+
   return (
-    <main ref={track} className={scene ? 'track scene' : 'track page'}>
-      <div className="stage">
-        <div ref={backdrop} className="backdrop" aria-hidden="true">
-          <Blob shape={galet} color="#FEF6D2" className="b1" />
-          <Blob shape={rond} color="#E3F6FF" className="b2" />
-          <Blob shape={etape} color="#E4F7EC" className="b3" />
-          <Blob shape={galet} color="#F2ECFE" className="b4" />
-        </div>
-
-        <header className="banner">
-          <svg viewBox="0 0 560 92" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 0C22 46 66 84 118 82 172 80 196 58 254 60 318 62 362 92 432 90 500 88 542 56 560 0Z" fill="#32C8FF" />
-          </svg>
-          <h1>{site.heading}</h1>
-        </header>
-
-        <div className="floor">
-          <div ref={world} className="world">
-            <svg className="lines" viewBox={`0 0 ${WORLD_WIDTH} ${STAGE_HEIGHT}`} aria-hidden="true">
-              <path className="ground" d={groundPath(-60, WORLD_WIDTH + 60)} />
-              <g data-at="1000" className="arrow">
-                <path pathLength="1" d="M662 288C770 206 900 206 1030 282" />
-                <path className="tip" d="M1011 283l20 0-9-18" />
-              </g>
-              <g data-at="1380" className="arrow">
-                <path pathLength="1" d="M640 470C800 566 1130 600 1420 492" />
-                <path className="tip" d="M1400 489l20 3-9 18" />
-              </g>
-            </svg>
-
-            <section className="step bachelor">
-              <div className="step-blob" data-at="0">
-                <Blob shape={etape} color="#007D41" />
+    <div className={`app ${scene ? 'scene' : `page ${mode}`}`}>
+      <Hero ref={hero} onStart={start} />
+      <main ref={track} className="track" id="parcours">
+        <div className="stage">
+          <div ref={backdrop} className="backdrop" aria-hidden="true">
+            {BACKDROP.map((b, i) => (
+              <div key={i} style={b.style as CSSProperties}>
+                <Blob shape={b.shape} color={b.color} />
               </div>
-              <p className="tag dates" data-at="0">{bachelor.dates}</p>
-              <h2>{bachelor.title}</h2>
-              <img data-at="0" className="photo" src={epfl} alt={bachelor.photoAlt} width="820" height="546" />
-              <p className="tag place" data-at="0">
-                <strong>{bachelor.school}</strong> {bachelor.place}
-              </p>
-            </section>
-
-            <section className="step year1">
-              <h2 className="tag year" data-at="860">
-                {year1.title} <span>{year1.dates}</span>
-              </h2>
-              {year1.families.map((f, i) => (
-                <div key={f.id} className={`slot slot-${i}`} data-at={i ? 1480 : 1090}>
-                  <CourseBubble
-                    family={f}
-                    open={openFamily === f.id}
-                    onToggle={() => setOpenFamily((id) => (id === f.id ? null : f.id))}
-                  />
-                </div>
-              ))}
-            </section>
-
-            <section className="step project">
-              <h2 className="tag year" data-at="2120">{solarProject.period}</h2>
-              <div className="card-slot" data-at="2140">
-                <ProjectCard project={solarProject} />
-              </div>
-            </section>
+            ))}
           </div>
-          {scene && <WalkerFigure ref={figure} />}
+          <div className="banner">
+            <svg viewBox="0 0 560 92" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 0C22 46 66 84 118 82 172 80 196 58 254 60 318 62 362 92 432 90 500 88 542 56 560 0Z" fill="#32C8FF" />
+            </svg>
+            <h2>{journey.title}</h2>
+          </div>
+          {mode === 'path' && (
+            <svg className="rail" aria-hidden="true">
+              <path />
+            </svg>
+          )}
+          <div className="floor">
+            <div ref={world} className="world" style={scene ? { width: `calc(var(--u) * ${WORLD_WIDTH})` } : undefined}>
+              <svg className="lines" viewBox={`0 0 ${WORLD_WIDTH} ${STAGE_HEIGHT}`} aria-hidden="true">
+                <path className="trail-end" />
+                <path className="ground" />
+                {ARROWS.map((a, i) => (
+                  <g key={i} data-at={a.closed.x + 10} className="arrow">
+                    <path pathLength="1" d={a.arrow} />
+                    <path className="tip" d={a.tip} />
+                  </g>
+                ))}
+              </svg>
+              <Steps openFamily={openFamily} toggle={(id) => setOpenFamily((o) => (o === id ? null : id))} />
+            </div>
+          </div>
+          {scene && (
+            <>
+              <p className={`hint ${moved ? 'gone' : ''}`}>
+                {site.scrollHint} <span aria-hidden="true">→</span>
+              </p>
+              <nav className="timeline" aria-label={journey.timelineLabel}>
+                <span ref={marker} className="marker" aria-hidden="true" />
+                <ol>
+                  {(Object.keys(stops) as StopId[]).map((id) => (
+                    <li key={id}>
+                      <button type="button" aria-current={stop === id ? 'step' : undefined} onClick={() => api.current?.goTo(id)}>
+                        {stops[id]}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            </>
+          )}
         </div>
-
-        {scene && (
-          <p className={`hint ${moved ? 'gone' : ''}`}>
-            {site.scrollHint} <span aria-hidden="true">→</span>
-          </p>
-        )}
-      </div>
-    </main>
+      </main>
+      {mode !== 'still' && <WalkerFigure key={mode} ref={figure} />}
+    </div>
   )
 }
