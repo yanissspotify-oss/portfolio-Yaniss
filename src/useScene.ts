@@ -1,7 +1,7 @@
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useEffect, type RefObject } from 'react'
-import { bubbles, groundPath, groundY, hatAt, pushFrom, SCROLL_RATIO, STAGE_HEIGHT, stopXs, WALKER_AT, WORLD_WIDTH, type BubbleBox, type StopId } from './layout'
+import { groundPath, groundY, pushFrom, SCROLL_RATIO, STAGE_HEIGHT, WALKER_AT, type BubbleBox, type Layout, type StopId } from './layout'
 import { Walker } from './walker'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -18,13 +18,13 @@ export type SceneApi = {
   /** Amène un rectangle de l'écran entièrement dans la vue. */
   reveal: (r: DOMRect) => void
   goTo: (stop: StopId) => void
+  /** Place directement la scène à une étape, sans défiler jusque-là. */
+  jump: (stop: StopId) => void
   /** Fait de la place à la bulle ouverte et l'amène dans la vue ; null quand tout est refermé. */
   open: (bubble: BubbleBox | null) => void
 }
 type Events = { onMove: () => void; onStop: (stop: StopId) => void }
 
-const STOPS = Object.entries(stopXs) as [StopId, number][]
-const MAX_PUSH = Math.max(...Object.values(bubbles).map((b) => b.push))
 const isLocked = () => document.documentElement.classList.contains('locked')
 
 /** Trajet du bonhomme entre l'accueil et le début du chemin, en unités. */
@@ -56,9 +56,10 @@ function buildTrail(from: { x: number; y: number }, to: { x: number; y: number }
 }
 
 /** Défilement vertical → descente depuis l'accueil, puis déplacement horizontal du décor. */
-export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi | null>, events: Events) {
+export function useScene(enabled: boolean, layout: Layout, refs: Refs, api: RefObject<SceneApi | null>, events: Events) {
   useEffect(() => {
     if (!enabled) return
+    const { stops, width: worldWidth, hatAt } = layout
     const root = document.documentElement
     const hero = refs.hero.current!
     const track = refs.track.current!
@@ -99,7 +100,7 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
       height = stage.clientHeight
       unit = Math.min(height / STAGE_HEIGHT, width / 1200)
       view = width / unit
-      travel = Math.max(0, WORLD_WIDTH + push.by - view)
+      travel = Math.max(0, worldWidth + push.by - view)
       root.style.setProperty('--u', `${unit}px`)
       track.style.height = `${height + travel * unit * SCROLL_RATIO}px`
       floorTop = 2 * height - STAGE_HEIGHT * unit
@@ -109,7 +110,7 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
       heroTrail.setAttribute('d', trail.d)
       heroTrail.setAttribute('transform', `translate(0 ${floorTop}) scale(${unit})`)
       worldTrail.setAttribute('d', trail.d)
-      ground.setAttribute('d', groundPath(end + 13, WORLD_WIDTH + MAX_PUSH + 40))
+      ground.setAttribute('d', groundPath(end + 13, worldWidth + layout.maxPush + 40))
       walker.reset()
     }
     measure()
@@ -161,21 +162,21 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
       }
 
       // Frise : le repère avance régulièrement entre deux étapes.
-      let i = STOPS.length - 1
-      const goal = (k: number) => Math.min(travel, Math.max(0, STOPS[k][1] + shiftOf(STOPS[k][1])))
+      let i = stops.length - 1
+      const goal = (k: number) => Math.min(travel, Math.max(0, stops[k][1] + shiftOf(stops[k][1])))
       while (i > 0 && offset < goal(i) - 2) i--
-      const next = Math.min(STOPS.length - 1, i + 1)
+      const next = Math.min(stops.length - 1, i + 1)
       const span = goal(next) - goal(i)
       const f = i + (span > 0 ? Math.min(1, Math.max(0, (offset - goal(i)) / span)) : 0)
-      marker.style.transform = `translate3d(${(f / (STOPS.length - 1)) * 100}%,0,0)`
+      marker.style.transform = `translate3d(${(f / (stops.length - 1)) * 100}%,0,0)`
       segments.forEach((s, k) => {
         s.style.transform = `scaleX(${Math.min(1, Math.max(0, f - k))})`
       })
       // La phase change dès que le nouveau blob arrive vers le bonhomme.
       let phase = i
       if (next > i && offset > goal(next) - 480 * unit) phase = next
-      if (STOPS[phase][0] !== stop) {
-        stop = STOPS[phase][0]
+      if (stops[phase][0] !== stop) {
+        stop = stops[phase][0]
         events.onStop(stop)
       }
       if (!moved && offset > 4) {
@@ -200,9 +201,28 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
       })
     }
     const stopGlide = () => gsap.killTweensOf(auto)
+    const stopX = (id: StopId) => {
+      const x = stops.find((s) => s[0] === id)?.[1] ?? 0
+      return x + shiftOf(x)
+    }
+    /** Cale le décor sur le défilement réel, sans l'amorti habituel. */
+    const settle = () => {
+      const trigger = tween.scrollTrigger!
+      trigger.refresh()
+      trigger.getTween()?.progress(1)
+      // Sa progression peut être périmée d'une image : on part du défilement réel.
+      tween.progress(gsap.utils.clamp(0, 1, (window.scrollY - trigger.start) / (trigger.end - trigger.start)))
+    }
     api.current = {
       open: () => {},
-      goTo: (id) => glide(stopXs[id] + shiftOf(stopXs[id])),
+      goTo: (id) => glide(stopX(id)),
+      jump: (id) => {
+        stopGlide()
+        const top = track.getBoundingClientRect().top + window.scrollY
+        window.scrollTo(0, top + Math.min(travel, stopX(id)) * unit * SCROLL_RATIO)
+        settle()
+        walker.reset()
+      },
       reveal: (r) => {
         const margin = 24 * unit
         const shift = r.left < margin ? r.left - margin : r.right > width - margin ? r.right - width + margin : 0
@@ -225,11 +245,7 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
       }
       if (push.by !== before) {
         // Le parcours s'allonge : on recale le défilement sans bouger le décor.
-        const trigger = tween.scrollTrigger!
-        trigger.refresh()
-        trigger.getTween()?.progress(1)
-        // Sa progression peut être périmée d'une image : on part du défilement réel.
-        tween.progress(gsap.utils.clamp(0, 1, (window.scrollY - trigger.start) / (trigger.end - trigger.start)))
+        settle()
       }
       if (bubble) {
         const left = (bubble.open.x - state.p * travel) * unit
@@ -297,5 +313,5 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
       root.style.removeProperty('--u')
       world.style.removeProperty('transform')
     }
-  }, [enabled])
+  }, [enabled, layout])
 }

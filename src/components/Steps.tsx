@@ -2,10 +2,10 @@ import type { CSSProperties, ReactNode } from 'react'
 import epfl from '../assets/photos/epfl.webp'
 import lycee from '../assets/photos/lycee-ddr.webp'
 import {
-  arrival, assistant, bachelor, bachelorProjects, bachelorYears, home, jobs, master, masterProjects, masterYears,
+  arrival, assistant, bachelor, bachelorProjects, bachelorYears, essentialProjects, essentialSign, home, jobs, journey, master, masterProjects, masterYears,
   maturite, rwb, site, takeda, type CourseFamily, type Detail, type Role, type RoleTheme, type Task, type Year,
 } from '../content'
-import { CARD_W, groundY, place, SIGN_W, type BubbleBox } from '../layout'
+import { CARD_W, groundY, SIGN_W, type BubbleBox, type Layout } from '../layout'
 import { etape, icone, rond } from '../shapes'
 import { courseTheme, logo, roleTheme } from '../theme'
 import { Blob } from './Blob'
@@ -102,23 +102,25 @@ type DegreeProps = {
   id: string
   x: number
   color: string
-  photo: string
+  photo?: string
+  /** Le bonhomme reçoit sa toque dès la fin de cette étape. */
+  cap?: boolean
   data: { dates: string; title: string; subtitle: string; school: string; place: string; photoAlt: string }
 }
 
-function Degree({ id, x, color, photo, data }: DegreeProps) {
+function Degree({ id, x, color, photo, cap, data }: DegreeProps) {
   return (
-    <section className={`step degree ${id}`} id={id}>
+    <section className={`step degree ${id} ${photo ? '' : 'no-photo'}`} id={id} data-cap={cap || undefined}>
       <div className="step-blob" data-at={x + 60} style={at(x, 96, 580, 500)}>
         <Blob shape={etape} color={color} />
       </div>
       <p className="tag dates" data-at={x + 40} style={at(x - 52, 116)}>{data.dates}</p>
-      <div className="degree-text" data-at={x + 200} style={at(x + 62, 206, 470, 190)}>
+      <div className="degree-text" data-at={x + 200} style={at(x + 62, photo ? 206 : 226, 470, 190)}>
         <h2>{data.title}</h2>
         {data.subtitle && <p>{data.subtitle}</p>}
       </div>
-      <img className="photo" data-at={x + 120} style={at(x - 40, 402, 340, 214)} src={photo} alt={data.photoAlt} width="820" height="546" loading="lazy" />
-      <p className="tag place" data-at={x + 300} style={at(x + 272, 434)}>
+      {photo && <img className="photo" data-at={x + 120} style={at(x - 40, 402, 340, 214)} src={photo} alt={data.photoAlt} width="820" height="546" loading="lazy" />}
+      <p className="tag place" data-at={x + 300} style={at(x + (photo ? 272 : 212), 434)}>
         <strong>{data.school}</strong> {data.place}
       </p>
     </section>
@@ -127,7 +129,7 @@ function Degree({ id, x, color, photo, data }: DegreeProps) {
 
 type YearsProps = {
   years: Year[]
-  places: typeof place.bachelorYears
+  places: Layout['place']['bachelorYears']
   projects: Detail[][]
   tone: string
   openId: string | null
@@ -160,27 +162,43 @@ const Slot = ({ x, y, w = CARD_W, children }: { x: number; y: number; w?: number
   </div>
 )
 
-export function Steps({ openId, toggle }: { openId: string | null; toggle: (id: string) => void }) {
-  const p = place
+/** Projets choisis pour la version courte. */
+const Picks = ({ sign, cards }: NonNullable<Layout['place']['picks']>) => (
+  <section className="step year violet" data-cap>
+    <Signpost x={sign} count={essentialProjects.length} detail={essentialSign} />
+    {essentialProjects.map((p, j) => (
+      <Slot key={p.id} x={cards[j]} y={j % 2 ? 222 : 184}>
+        <DetailCard detail={p} />
+      </Slot>
+    ))}
+  </section>
+)
+
+type StepsProps = { layout: Layout; openId: string | null; toggle: (id: string) => void; onMore: () => void }
+
+export function Steps({ layout, openId, toggle, onMore }: StepsProps) {
+  const p = layout.place
+  const full = layout.route === 'complet'
   return (
     <>
-      <Degree id="maturite" x={p.maturite} color="#3568E0" photo={lycee} data={maturite} />
-      <Degree id="bachelor" x={p.bachelor} color="#007D41" photo={epfl} data={bachelor} />
-      <Years
+      {p.maturite !== null && <Degree id="maturite" x={p.maturite} color="#3568E0" photo={lycee} data={maturite} />}
+      <Degree id="bachelor" x={p.bachelor} color="#007D41" photo={epfl} data={bachelor} cap={!full} />
+      {full && <Years
         years={bachelorYears} places={p.bachelorYears} tone="green"
         projects={bachelorYears.map((_, i) => (i === bachelorYears.length - 1 ? bachelorProjects : []))}
         openId={openId} toggle={toggle}
-      />
+      />}
 
-      <RoleStep role={jobs} place={p.jobs} openId={openId} toggle={toggle} />
+      {p.jobs && <RoleStep role={jobs} place={p.jobs} openId={openId} toggle={toggle} />}
 
-      <Degree id="master" x={p.master} color="#AE8DF5" photo={epfl} data={master} />
-      <Years
+      <Degree id="master" x={p.master} color="#AE8DF5" photo={full ? epfl : undefined /* déjà montrée juste avant */} data={master} />
+      {full && <Years
         years={masterYears} places={p.masterYears} tone="violet" projects={masterProjects}
         openId={openId} toggle={toggle}
-      />
+      />}
+      {p.picks && <Picks {...p.picks} />}
 
-      <RoleStep role={assistant} place={p.assistant} logoName="epfl" openId={openId} toggle={toggle} />
+      {p.assistant && <RoleStep role={assistant} place={p.assistant} logoName="epfl" openId={openId} toggle={toggle} />}
 
       <section className="step job rwb" id="rwb">
         <div className="step-blob" data-at={p.rwb.x + 60} style={at(p.rwb.x, 96, 580, 490)}>
@@ -214,7 +232,7 @@ export function Steps({ openId, toggle }: { openId: string | null; toggle: (id: 
         <RoleStep key={role.theme} role={role} place={p.takedaRoles[i]} openId={openId} toggle={toggle} />
       ))}
 
-      <Arrival />
+      <Arrival x={p.contact} onMore={full ? undefined : onMore} />
     </>
   )
 }
@@ -222,8 +240,7 @@ export function Steps({ openId, toggle }: { openId: string | null; toggle: (id: 
 const TAG_COLORS = ['#32C8FF', '#8BE0B2', '#FAE056']
 const TILTS = [-3, 2, -2, 3, 1, -3, 2, -1]
 
-function Arrival() {
-  const x = place.contact
+function Arrival({ x, onMore }: { x: number; onMore?: () => void }) {
   return (
     <section className="step contact" id="contact">
       <div className="skills" style={at(x + 10, 118, 580)}>
@@ -262,6 +279,11 @@ function Arrival() {
           </p>
         </div>
       </div>
+      {onMore && (
+        <button type="button" className="pill more" data-at={x + 700} style={at(x + 730, 628)} onClick={onMore}>
+          {journey.more} <span aria-hidden="true">→</span>
+        </button>
+      )}
     </section>
   )
 }

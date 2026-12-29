@@ -1,13 +1,13 @@
 import gsap from 'gsap'
 import { useEffect, type RefObject } from 'react'
-import { groundY } from './layout'
+import { groundY, type Layout } from './layout'
 import { Walker } from './walker'
 
 const SCALE = 0.5 // taille du bonhomme sur mobile
 const railX = (y: number) => 27 + 7 * Math.sin(y / 85)
 
 /** Écran étroit : le bonhomme descend un chemin vertical le long du bord gauche. */
-export function useDescent(enabled: boolean, track: RefObject<HTMLElement | null>, figure: RefObject<SVGSVGElement | null>) {
+export function useDescent(enabled: boolean, layout: Layout, track: RefObject<HTMLElement | null>, figure: RefObject<SVGSVGElement | null>) {
   useEffect(() => {
     if (!enabled) return
     const el = track.current!
@@ -35,8 +35,11 @@ export function useDescent(enabled: boolean, track: RefObject<HTMLElement | null
       const d = y / SCALE
       svg.style.transform = `translate3d(${railX(y)}px,${top + y - groundY(d) * SCALE}px,0)`
       if (frame % 12 === 0) {
-        const here = steps.findLast((s) => s.getBoundingClientRect().top < top + y)?.classList
-        hat = here?.contains('job') || here?.contains('ems') || here?.contains('ehs') ? 'helmet' : here?.contains('jobs') || here?.contains('assistant') ? 'cap' : null
+        const step = steps.findLast((s) => s.getBoundingClientRect().top < top + y)
+        const here = step?.classList
+        // Version courte : la toque arrive juste après le diplôme ou le dernier projet.
+        const graduated = step?.hasAttribute('data-cap') && step.getBoundingClientRect().bottom < top + y + 60
+        hat = graduated ? 'cap' : here?.contains('job') || here?.contains('ems') || here?.contains('ehs') ? 'helmet' : here?.contains('jobs') || here?.contains('assistant') ? 'cap' : null
       }
       walker.update(d, dt, time, hat, railHeight - y < window.innerHeight * 0.4 + 30)
     }
@@ -46,5 +49,5 @@ export function useDescent(enabled: boolean, track: RefObject<HTMLElement | null
       observer.disconnect()
       svg.removeAttribute('style')
     }
-  }, [enabled])
+  }, [enabled, layout])
 }

@@ -69,7 +69,6 @@ export const home = {
   ],
   about: 'Ce portfolio est la version vivante et plus complète de mon CV. Bonne balade !',
   photoAlt: 'Portrait de Yaniss Augot',
-  start: 'Voir mon parcours',
   cv: 'Télécharger mon CV',
   personal: {
     title: 'Projets personnels',
@@ -107,7 +106,17 @@ export const home = {
   },
 }
 
-export const journey = { title: 'Parcours', timelineLabel: 'Étapes du parcours' }
+/** essentiel : version courte ; complet : toutes les étapes. */
+export type Route = 'essentiel' | 'complet'
+
+export const journey = {
+  title: 'Parcours',
+  timelineLabel: 'Étapes du parcours',
+  routesLabel: 'Longueur du parcours',
+  routes: { essentiel: 'L’essentiel', complet: 'Parcours complet' } as Record<Route, string>,
+  /** Au bout de la version courte. */
+  more: 'Voir le parcours complet',
+}
 
 /** Libellés de la frise du bas. */
 export const stops = {
@@ -438,6 +447,11 @@ export const masterProjects: Detail[][] = [
     },
   ],
 ]
+
+/** Projets montrés dans la version courte, dans l'ordre du parcours. */
+const ESSENTIAL = ['suisse-2050', 'graviere']
+export const essentialProjects = masterProjects.flat().filter((p) => ESSENTIAL.includes(p.id))
+export const essentialSign = 'Master'
 
 export const assistant: Role = {
   theme: 'assistant',

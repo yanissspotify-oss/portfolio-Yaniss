@@ -1,6 +1,6 @@
 import type { MouseEvent, Ref } from 'react'
 import portrait from '../assets/photos/portrait.webp'
-import { home, site, TODO, type Demo } from '../content'
+import { home, journey, site, TODO, type Demo, type Route } from '../content'
 import { accueil, rond } from '../shapes'
 import { capture } from '../theme'
 import { Blob } from './Blob'
@@ -121,7 +121,7 @@ const Group = ({ title, demos, kind }: { title: string; demos: Demo[]; kind: 'pe
   </section>
 )
 
-export function Hero({ ref, onStart }: { ref: Ref<HTMLElement>; onStart: (e: MouseEvent) => void }) {
+export function Hero({ ref, onStart }: { ref: Ref<HTMLElement>; onStart: (e: MouseEvent, route: Route) => void }) {
   return (
     <header className="hero" ref={ref}>
       <svg className="trail" aria-hidden="true">
@@ -167,8 +167,11 @@ export function Hero({ ref, onStart }: { ref: Ref<HTMLElement>; onStart: (e: Mou
         <div>
           <p>{home.about}</p>
           <p className="actions">
-            <a className="pill main" href="#parcours" onClick={onStart}>
-              {home.start}
+            <a className="pill main" href="?essentiel#parcours" onClick={(e) => onStart(e, 'essentiel')}>
+              {journey.routes.essentiel}
+            </a>
+            <a className="pill" href="?complet#parcours" onClick={(e) => onStart(e, 'complet')}>
+              {journey.routes.complet}
             </a>
             {__HAS_CV__ && (
               <a className="pill" href={`${import.meta.env.BASE_URL}cv-yaniss-augot.pdf`} download>

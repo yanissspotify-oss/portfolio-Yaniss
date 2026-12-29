@@ -1,4 +1,7 @@
-import { assistant, bachelorProjects, bachelorYears, jobs, masterProjects, masterYears, rwb, takeda, type Task, type Year } from './content'
+import {
+  assistant, bachelorProjects, bachelorYears, essentialProjects, jobs, masterProjects, masterYears, rwb, stops, takeda,
+  type Route, type Task, type Year,
+} from './content'
 
 // Géométrie de la scène, en unités : la scène fait toujours 900 unités de haut.
 // Les positions horizontales se calculent toutes seules à partir du contenu.
@@ -91,80 +94,95 @@ export const SIGN_W = 290
 
 /** Espace libre au départ : le chemin y arrive depuis l'accueil. */
 const START = 640
-let cursor = START
 
-const take = (w: number) => {
-  const x = cursor
-  cursor += w
-  return x
-}
-
-type YearPlace = { x: number; boxes: BubbleBox[] }
-const years = (list: Year[], cardCounts: number[]) =>
-  list.map((year, i): { year: YearPlace; sign: number; cards: number[] } => {
-    const x = cursor
-    const { boxes, end } = placeYear(year, x)
-    cursor = end + YEAR_GAP
-    const sign = cursor
-    if (cardCounts[i]) cursor += SIGN_W + 70
-    const cards = Array.from({ length: cardCounts[i] ?? 0 }, () => take(CARD_STEP))
-    return { year: { x, boxes }, sign, cards }
-  })
-
+export type StopId = keyof typeof stops
+type YearPlace = { year: { x: number; boxes: BubbleBox[] }; sign: number; cards: number[] }
 type RolePlace = { x: number; tasks: BubbleBox[] }
-/** Un blob d'expérience suivi de ses bulles de tâches. */
-function role(tasks: Task[], blobWidth: number): RolePlace {
-  const x = cursor
-  const { boxes, end } = placeTasks(tasks, x + blobWidth + 4)
-  cursor = end + 60
-  return { x, tasks: boxes }
-}
+/** Portion du chemin où le bonhomme porte la toque ou le casque. */
+type HatZone = { hat: 'cap' | 'helmet'; from: number; to: number }
 
-const maturiteX = take(740)
-const bachelorX = take(592)
-const bachelorPlaces = years(bachelorYears, bachelorYears.map((_, i) => (i === bachelorYears.length - 1 ? bachelorProjects.length : 0)))
-const jobsPlace = role(jobs.tasks, 390)
-const masterX = take(592)
-const masterPlaces = years(masterYears, masterProjects.map((p) => p.length))
-const assistantPlace = role(assistant.tasks, 410)
-const rwbPlace = role(rwb.tasks, 590)
-const takedaX = take(1240)
-const takedaRoles = takeda.roles.map((r) => role(r.tasks, 450))
-const contactX = take(1210)
+/** Pose les étapes les unes après les autres. Le parcours essentiel saute une partie d'entre elles. */
+function build(route: Route) {
+  const full = route === 'complet'
+  let cursor = START
+  const take = (w: number) => {
+    const x = cursor
+    cursor += w
+    return x
+  }
 
-export const place = {
-  maturite: maturiteX, bachelor: bachelorX, jobs: jobsPlace, master: masterX,
-  assistant: assistantPlace, rwb: rwbPlace, takeda: takedaX, takedaRoles, contact: contactX,
-  bachelorYears: bachelorPlaces, masterYears: masterPlaces,
-}
-export const WORLD_WIDTH = cursor
+  const years = (list: Year[], cardCounts: number[]) =>
+    list.map((year, i): YearPlace => {
+      const x = cursor
+      const { boxes, end } = placeYear(year, x)
+      cursor = end + YEAR_GAP
+      const sign = cursor
+      if (cardCounts[i]) cursor += SIGN_W + 70
+      const cards = Array.from({ length: cardCounts[i] ?? 0 }, () => take(CARD_STEP))
+      return { year: { x, boxes }, sign, cards }
+    })
 
-/** Étapes de la frise : là où la scène s'arrête quand on clique. */
-export const stopXs = {
-  maturite: 0,
-  bachelor: bachelorX - 60,
-  master: masterX - 60,
-  rwb: rwbPlace.x - 60,
-  takeda: takedaX - 60,
-  contact: WORLD_WIDTH, // bout du chemin
-}
-export type StopId = keyof typeof stopXs
+  /** Un blob d'expérience suivi de ses bulles de tâches. */
+  const role = (tasks: Task[], blobWidth: number): RolePlace => {
+    const x = cursor
+    const { boxes, end } = placeTasks(tasks, x + blobWidth + 4)
+    cursor = end + 60
+    return { x, tasks: boxes }
+  }
 
-/** Coiffe du bonhomme selon l'endroit où il se trouve. */
-export function hatAt(x: number): 'cap' | 'helmet' | null {
+  const maturite = full ? take(740) : null
+  const bachelor = take(full ? 592 : 790)
+  const bachelorPlaces = full ? years(bachelorYears, bachelorYears.map((_, i) => (i === bachelorYears.length - 1 ? bachelorProjects.length : 0))) : []
+  const jobsPlace = full ? role(jobs.tasks, 390) : null
+  const master = take(full ? 592 : 640)
+  const masterPlaces = full ? years(masterYears, masterProjects.map((p) => p.length)) : []
+  const picks = full ? null : { sign: take(SIGN_W + 70), cards: essentialProjects.map(() => take(CARD_STEP)) }
+  const picksEnd = cursor
+  if (picks) cursor += 190
+  const assistantPlace = full ? role(assistant.tasks, 410) : null
+  const rwbPlace = role(rwb.tasks, 590)
+  const takedaX = take(1240)
+  const takedaRoles = takeda.roles.map((r) => role(r.tasks, 450))
+  const contact = take(1210)
+  const width = cursor
+
   // La toque arrive une fois le dernier projet passé, avec quelques confettis (voir walker.ts).
-  if (x > jobsPlace.x + 30 && x < masterX - 40) return 'cap'
-  if (x > assistantPlace.x + 30 && x < rwbPlace.x - 60) return 'cap'
-  if (x > rwbPlace.x - 20 && x < contactX - 60) return 'helmet'
-  return null
-}
+  const hats: HatZone[] = [
+    { hat: 'cap', from: jobsPlace ? jobsPlace.x + 30 : bachelor + 590, to: master - 40 },
+    { hat: 'cap', from: assistantPlace ? assistantPlace.x + 30 : picksEnd - 60, to: rwbPlace.x - 60 },
+    { hat: 'helmet', from: rwbPlace.x - 20, to: contact - 60 },
+  ]
 
-/** Bulles du parcours, par identifiant. */
-export const bubbles: Record<string, BubbleBox> = {}
-const register = (items: { id: string }[], boxes: BubbleBox[]) => items.forEach((item, i) => (bubbles[item.id] = boxes[i]))
-bachelorYears.forEach((y, i) => register(y.families, bachelorPlaces[i].year.boxes))
-masterYears.forEach((y, i) => register(y.families, masterPlaces[i].year.boxes))
-register(jobs.tasks, jobsPlace.tasks)
-register(assistant.tasks, assistantPlace.tasks)
-register(rwb.tasks, rwbPlace.tasks)
-takeda.roles.forEach((r, i) => register(r.tasks, takedaRoles[i].tasks))
+  /** Bulles du parcours, par identifiant. */
+  const bubbles: Record<string, BubbleBox> = {}
+  const register = (items: { id: string }[], boxes?: BubbleBox[]) => boxes && items.forEach((item, i) => (bubbles[item.id] = boxes[i]))
+  bachelorYears.forEach((y, i) => register(y.families, bachelorPlaces[i]?.year.boxes))
+  masterYears.forEach((y, i) => register(y.families, masterPlaces[i]?.year.boxes))
+  register(jobs.tasks, jobsPlace?.tasks)
+  register(assistant.tasks, assistantPlace?.tasks)
+  register(rwb.tasks, rwbPlace.tasks)
+  takeda.roles.forEach((r, i) => register(r.tasks, takedaRoles[i].tasks))
+
+  /** Étapes de la frise : là où la scène s'arrête quand on clique. La première est le départ. */
+  const stopXs: [StopId, number][] = [
+    ['bachelor', full ? bachelor - 60 : 0],
+    ['master', master - 60],
+    ['rwb', rwbPlace.x - 60],
+    ['takeda', takedaX - 60],
+    ['contact', width], // bout du chemin
+  ]
+  if (full) stopXs.unshift(['maturite', 0])
+
+  return {
+    route, width, bubbles, stops: stopXs,
+    /** Le plus grand décalage qu'une bulle ouverte puisse provoquer. */
+    maxPush: Math.max(...Object.values(bubbles).map((b) => b.push)),
+    hatAt: (x: number) => hats.find((z) => x > z.from && x < z.to)?.hat ?? null,
+    place: {
+      maturite, bachelor, jobs: jobsPlace, master, picks, assistant: assistantPlace, rwb: rwbPlace, takeda: takedaX, takedaRoles, contact,
+      bachelorYears: bachelorPlaces, masterYears: masterPlaces,
+    },
+  }
+}
+export type Layout = ReturnType<typeof build>
+export const layouts: Record<Route, Layout> = { essentiel: build('essentiel'), complet: build('complet') }
