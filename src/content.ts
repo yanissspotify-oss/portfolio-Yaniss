@@ -521,7 +521,7 @@ export const takeda = {
           id: 'audit',
           name: 'Audit énergétique',
           points: [
-            'Lecture de centaines de P&ID et de schémas électriques',
+            'Lecture de centaines de P&ID et de schémas unifilaires',
             'Cartographie des consommateurs d’eau, de gaz et d’électricité',
             'Cheminement des utilités du site',
             'Données de 180 points de mesure',

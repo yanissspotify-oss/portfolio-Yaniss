@@ -242,9 +242,9 @@ button .demo-go { background: none; color: inherit; border: 2px dashed currentCo
 .scene .headline { font-size: calc(var(--u) * 34); margin-bottom: 0.55em; }
 .scene .hero-about { right: -5%; top: calc(var(--u) * 292); width: 46%; height: calc(var(--u) * 580); }
 .scene .hero-about .blob { scale: -1 1; }
-.scene .hero-about > div { left: 24%; top: 40%; width: 60%; }
+.scene .hero-about > div { left: 27%; top: 27.5%; width: 60%; }
 .scene .hero-about p:first-child { font-size: calc(var(--u) * 24); }
-.scene .hero .actions { margin-top: calc(var(--u) * 26); font-size: calc(var(--u) * 21); }
+.scene .hero .actions { margin-top: calc(var(--u) * 20); font-size: calc(var(--u) * 21); }
 .scene .hero .main { font-size: calc(var(--u) * 24); }
 .scene .demos-bar { left: 2.5%; right: 2.5%; top: calc(var(--u) * 116); display: flex; justify-content: space-between; align-items: end; pointer-events: none; z-index: 2; }
 .scene .demos { pointer-events: auto; font-size: calc(var(--u) * 19); }
@@ -253,7 +253,7 @@ button .demo-go { background: none; color: inherit; border: 2px dashed currentCo
 .scene .demos ul { gap: calc(var(--u) * 10); }
 .scene .tile { white-space: nowrap; }
 
-.scene .demo { position: absolute; top: 100%; left: 0; padding-top: 14px; width: 350px; visibility: hidden; opacity: 0; transform: translateY(-14px) scale(0.94); transform-origin: 30% 0; transition: transform 0.35s var(--pop), opacity 0.15s, visibility 0s 0.15s; }
+.scene .demo { position: absolute; top: 100%; left: 0; padding-top: 14px; width: 390px; visibility: hidden; opacity: 0; transform: translateY(-14px) scale(0.94); transform-origin: 30% 0; transition: transform 0.35s var(--pop), opacity 0.15s, visibility 0s 0.15s; }
 .scene .acad .demo { left: auto; right: 0; }
 .scene .demos li > :is(a, button):is(:hover, :focus-visible) .demo { visibility: visible; opacity: 1; transform: none; transition: transform 0.35s var(--pop), opacity 0.15s; }
 .scene .demos li:is(:hover, :focus-within) { z-index: 1; }
@@ -341,9 +341,9 @@ button .demo-go { background: none; color: inherit; border: 2px dashed currentCo
 .contact-card > div { position: relative; }
 .contact-card .contact-spot { inset: auto; right: 0; top: -4%; width: 22%; height: 24%; }
 .available { width: fit-content; background: #fae056; color: var(--ink); font-weight: 700; font-style: italic; border-radius: 0.6em; padding: 0.35em 0.8em; rotate: -2deg; }
-.scene .contact-card > div { padding: calc(var(--u) * 96) calc(var(--u) * 60) 0 calc(var(--u) * 84); font-size: calc(var(--u) * 23); }
+.scene .contact-card > div { padding: calc(var(--u) * 62) calc(var(--u) * 24) 0 calc(var(--u) * 88); font-size: calc(var(--u) * 21); }
 .scene .contact-card h2 { font-size: calc(var(--u) * 48); }
-.contact-card .available { margin: 0.6em 0 1em; }
+.contact-card .available { margin: 0.5em 0 0.8em; }
 .contact-card .actions { margin-top: 1em; }
 .scene .contact-card .actions { font-size: calc(var(--u) * 20); }
 
