@@ -18,8 +18,8 @@ const CONFETTI = Array.from({ length: 22 }, (_, i) => {
   }
 })
 
-/** Squelette SVG du bonhomme. Les positions sont calculées par walker.ts. */
-export function WalkerFigure({ ref }: { ref: Ref<SVGSVGElement> }) {
+/** Squelette SVG du bonhomme. Les positions sont calculées par walker.ts, ou climber.ts en rappel. */
+export function WalkerFigure({ ref, rappel }: { ref: Ref<SVGSVGElement>; rappel: boolean }) {
   const arm = (i: number) => (
     <>
       <Bone part={`arm${i}a`} length={BONES.UPPER_ARM} />
@@ -36,6 +36,7 @@ export function WalkerFigure({ ref }: { ref: Ref<SVGSVGElement> }) {
   )
   return (
     <svg ref={ref} className="walker" viewBox="0 0 1 1" aria-hidden="true">
+      {rappel && <path data-part="rope" className="rope" />}
       <g className="far">
         {arm(1)}
         {leg(1)}
@@ -56,6 +57,12 @@ export function WalkerFigure({ ref }: { ref: Ref<SVGSVGElement> }) {
         </g>
       </g>
       {leg(0)}
+      {rappel && (
+        <g data-part="gear" className="gear">
+          <path d="M-8 -9L8 -5" />
+          <circle cx="-8" cy="-7" r="5" />
+        </g>
+      )}
       {arm(0)}
       <g data-part="party" className="party">
         {CONFETTI.map((c, i) => (

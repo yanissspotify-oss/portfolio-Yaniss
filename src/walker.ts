@@ -23,29 +23,36 @@ type Foot = {
   dir: number
 }
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
-const ease = (t: number) => t * t * (3 - 2 * t)
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
+export const ease = (t: number) => t * t * (3 - 2 * t)
 const frac = (v: number) => v - Math.floor(v)
 const facingTilt = (f: number) => f * 5
-const toward = (v: number, target: number, rate: number, dt: number) =>
+export const toward = (v: number, target: number, rate: number, dt: number) =>
   lerp(v, target, 1 - Math.exp(-rate * dt))
 
 export class Walker {
-  private parts: Record<string, SVGElement> = {}
-  private feet: Foot[] = []
+  protected parts: Record<string, SVGElement> = {}
+  protected feet: Foot[] = []
   private last: number | null = null
-  private phase = 0
-  private speed = 0
-  private go = 0 // 0 = repos, 1 = marche
-  private run = 0 // 0 = marche, 1 = course
+  protected phase = 0
+  protected speed = 0
+  protected go = 0 // 0 = repos, 1 = marche
+  protected run = 0 // 0 = marche, 1 = course
   private facing = 1
   private dir = 1
   private stillFor = 1
   private active = false
-  private wave = 0
+  protected wave = 0
   private hat: 'cap' | 'helmet' | null = null
   private hats = { cap: 0, helmet: 0 }
+
+  /** Vitesse à partir de laquelle la marche devient course, et sur quelle plage. */
+  protected pace = { from: 280, span: 700 }
+  /** Décalage entre les deux pieds, en part de cycle. */
+  protected offbeat() {
+    return 0.5
+  }
 
   constructor(private root: SVGGElement) {
     root.querySelectorAll<SVGElement>('[data-part]').forEach((el) => {
@@ -86,7 +93,7 @@ export class Walker {
     this.active = this.stillFor < 0.1
     this.speed = toward(this.speed, Math.abs(delta) / dt, 9, dt)
     this.go = toward(this.go, this.active ? clamp(this.speed / 90, 0, 1) : 0, 9, dt)
-    this.run = toward(this.run, clamp((this.speed - 280) / 700, 0, 1), 6, dt)
+    this.run = toward(this.run, clamp((this.speed - this.pace.from) / this.pace.span, 0, 1), 6, dt)
     this.facing = toward(this.facing, this.dir, 13, dt)
 
     // Demi-foulée au sol, distance d'un cycle, part du cycle où le pied touche le sol.
@@ -97,7 +104,7 @@ export class Walker {
     if (this.active) {
       if (!wasActive) this.takeOff(d, stance)
       this.phase += clamp(delta / cycle, -4 * dt, 4 * dt)
-      this.feet.forEach((f, i) => this.stepFoot(f, frac(this.phase + i / 2), d, reach, stance, dt))
+      this.feet.forEach((f, i) => this.stepFoot(f, frac(this.phase + i * this.offbeat()), d, reach, stance, dt))
     } else {
       this.feet.forEach((f, i) => this.settleFoot(f, this.feet[1 - i], d, i ? -13 : 13, dt))
     }
@@ -109,7 +116,7 @@ export class Walker {
       const v = this.hats[name]
       this.set(name, `translate(0 ${-20 - (1 - v) * 26}) rotate(${(1 - v) * 30 + facingTilt(this.facing)}) scale(${v < 0.01 ? 0 : v})`)
     }
-    this.pose(d, time, stance)
+    this.pose(d, time, stance, dt)
   }
 
   /** Départ : le pied le plus en arrière se lève en premier, l'autre reste posé. */
@@ -166,7 +173,7 @@ export class Walker {
     }
   }
 
-  private pose(d: number, time: number, stance: number) {
+  protected pose(d: number, time: number, stance: number, _dt: number) {
     const { go, run, facing } = this
     const breath = Math.sin(time * 1.9) * (1 - go)
     const beat = Math.cos(4 * Math.PI * (this.phase - stance / 2))
@@ -218,7 +225,7 @@ export class Walker {
   }
 
   /** Cinématique inverse à deux segments : place le genou entre la hanche et la cheville. */
-  private limb(name: string, x1: number, y1: number, x2: number, y2: number, a: number, b: number, bend: number) {
+  protected limb(name: string, x1: number, y1: number, x2: number, y2: number, a: number, b: number, bend: number) {
     const dist = Math.hypot(x2 - x1, y2 - y1)
     const h = Math.sqrt(Math.max(0, a * a - (dist / 2) ** 2)) * bend
     const kx = (x1 + x2) / 2 + ((y2 - y1) / dist) * h
@@ -227,13 +234,13 @@ export class Walker {
     this.bone(`${name}b`, kx, ky, x2, y2, b)
   }
 
-  private bone(name: string, x1: number, y1: number, x2: number, y2: number, length: number) {
+  protected bone(name: string, x1: number, y1: number, x2: number, y2: number, length: number) {
     const angle = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI - 90
     const scale = Math.hypot(x2 - x1, y2 - y1) / length
     this.set(name, `translate(${x1} ${y1}) rotate(${angle}) scale(1 ${scale})`)
   }
 
-  private set(name: string, transform: string) {
+  protected set(name: string, transform: string) {
     this.parts[name].setAttribute('transform', transform)
   }
 }

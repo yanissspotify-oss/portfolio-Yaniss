@@ -12,7 +12,7 @@ import { useScene, type SceneApi } from './useScene'
 
 const wide = matchMedia('(min-width: 900px)')
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
-/** scene : défilement horizontal ; path : chemin vertical ; still : page simple, sans animation. */
+/** scene : défilement horizontal ; path : descente en rappel ; still : page simple, sans animation. */
 type Mode = 'scene' | 'path' | 'still'
 const readMode = (): Mode => (calm.matches ? 'still' : wide.matches ? 'scene' : 'path')
 const useMode = () =>
@@ -149,8 +149,9 @@ export function App() {
             ))}
           </div>
           {mode === 'path' && (
-            <svg className="rail" aria-hidden="true">
+            <svg className="cliff" aria-hidden="true">
               <path />
+              <circle cx="34" cy="88" r="6.5" />
             </svg>
           )}
           <div className="floor">
@@ -188,7 +189,7 @@ export function App() {
           )}
         </div>
       </main>
-      {mode !== 'still' && <WalkerFigure key={mode} ref={figure} />}
+      {mode !== 'still' && <WalkerFigure key={mode} ref={figure} rappel={mode === 'path'} />}
     </div>
   )
 }

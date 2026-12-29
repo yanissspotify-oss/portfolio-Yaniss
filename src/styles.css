@@ -417,8 +417,12 @@ button .demo-go { background: none; color: inherit; border: 2px dashed currentCo
 .page .banner { position: relative; width: min(420px, 90%); height: 78px; margin: 0 auto 28px; }
 .page .banner h2 { font-size: 28px; padding-top: 16px; }
 .path .floor { padding-left: 46px; }
-.rail { position: absolute; left: 0; top: 0; width: 56px; height: 100%; }
-.rail path { fill: none; stroke: #111; stroke-width: 4; stroke-dasharray: 0 11; stroke-linecap: round; }
+.cliff { position: absolute; left: 0; top: 0; width: 70px; height: 100%; }
+.cliff path { fill: #c3ccdf; }
+.cliff circle { fill: none; stroke: #16213f; stroke-width: 3; }
+.rope { fill: none; stroke: #16213f; stroke-width: 4.6; stroke-linejoin: round; }
+.gear path { stroke: #3a53bf; stroke-width: 8; stroke-linecap: round; }
+.gear circle { fill: #fff; stroke: #16213f; stroke-width: 2.6; }
 .page .step { position: relative; margin: 0 18px 52px; }
 .page .step-blob { position: absolute; inset: 24px -6px 70px; }
 .page .degree > *, .page .job > * { position: relative; }
