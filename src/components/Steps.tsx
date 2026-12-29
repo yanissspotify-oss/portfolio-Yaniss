@@ -45,9 +45,11 @@ const taskBubble = (theme: RoleTheme) => (t: Task) => ({
   content: (
     <div className="task-text">
       {t.subtitle && <strong>{t.subtitle}</strong>}
-      {t.points.map((p) => (
-        <p key={p}>{p}</p>
-      ))}
+      <ul>
+        {t.points.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
     </div>
   ),
 })
@@ -128,28 +130,18 @@ type YearsProps = {
   places: typeof place.bachelorYears
   projects: Detail[][]
   tone: string
-  color: string
   openId: string | null
   toggle: (id: string) => void
 }
 
-function Years({ years, places, projects, tone, color, openId, toggle }: YearsProps) {
+function Years({ years, places, projects, tone, openId, toggle }: YearsProps) {
   return years.map((y, i) => {
     const { x, boxes } = places[i].year
     return (
       <section key={y.id} className={`step year ${tone}`}>
-        {i === 0 ? (
-          <h3 className="tag year-tag" data-at={x + 90} style={at(x + 14, 94)}>
-            {y.title} <span>{y.dates}</span>
-          </h3>
-        ) : (
-          <div className="year-node" data-at={x + 60} style={at(x, 160, 330, 290)}>
-            <Blob shape={rond} color={color} />
-            <h3>
-              {y.title} <span>{y.dates}</span>
-            </h3>
-          </div>
-        )}
+        <h3 className="tag year-tag" data-at={x + 90} style={at(x + 14, 96)}>
+          {y.title} <span>{y.dates}</span>
+        </h3>
         <Bubbles items={y.families.map(courseBubble)} boxes={boxes} openId={openId} toggle={toggle} />
         {projects[i]?.length > 0 && <Signpost x={places[i].sign} count={projects[i].length} detail={y.title} />}
         {projects[i]?.map((p, j) => (
@@ -175,7 +167,7 @@ export function Steps({ openId, toggle }: { openId: string | null; toggle: (id: 
       <Degree id="maturite" x={p.maturite} color="#3568E0" photo={lycee} data={maturite} />
       <Degree id="bachelor" x={p.bachelor} color="#007D41" photo={epfl} data={bachelor} />
       <Years
-        years={bachelorYears} places={p.bachelorYears} tone="green" color="#007D41"
+        years={bachelorYears} places={p.bachelorYears} tone="green"
         projects={bachelorYears.map((_, i) => (i === bachelorYears.length - 1 ? bachelorProjects : []))}
         openId={openId} toggle={toggle}
       />
@@ -184,7 +176,7 @@ export function Steps({ openId, toggle }: { openId: string | null; toggle: (id: 
 
       <Degree id="master" x={p.master} color="#AE8DF5" photo={epfl} data={master} />
       <Years
-        years={masterYears} places={p.masterYears} tone="violet" color="#AE8DF5" projects={masterProjects}
+        years={masterYears} places={p.masterYears} tone="violet" projects={masterProjects}
         openId={openId} toggle={toggle}
       />
 

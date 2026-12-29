@@ -260,15 +260,19 @@ export const jobs: Role = {
       name: 'CARA',
       subtitle: 'Canton de Vaud · avr.–sept. 2023, 20 %',
       points: [
-        'Promotion du dossier électronique du patient auprès des cliniques, hôpitaux et médecins.',
-        'Analyse de données.',
+        'Promotion du dossier électronique du patient',
+        'Public : cliniques, hôpitaux et médecins',
+        'Analyse de données',
       ],
     },
     {
       id: 'mds',
       name: 'MonDossierSanté',
       subtitle: 'Neuchâtel · sept. 2022–févr. 2023, 20 %',
-      points: ['Accompagnement des usagers et rédaction de fiches tutoriels.'],
+      points: [
+        'Accompagnement des usagers',
+        'Rédaction de fiches tutoriels',
+      ],
     },
   ],
 }
@@ -364,7 +368,7 @@ export const masterProjects: Detail[][] = [
       theme: 'villes',
       title: 'Noter la durabilité des villes',
       summary: 'Une note de durabilité et de qualité de vie pour comparer des villes.',
-      tag: '2 mois',
+      tag: '4 mois',
       context: 'Master, 1ère année',
       points: [
             'Une dizaine d’indicateurs : propreté de l’eau, coût de la vie, CO₂, pollution lumineuse et sonore, pauvreté, « walkability », transports en commun, chômage, pouvoir d’achat.',
@@ -376,7 +380,7 @@ export const masterProjects: Detail[][] = [
       theme: 'suisse',
       title: 'Quelles énergies pour la Suisse en 2050 ?',
       summary: 'Évaluation économique (CAPEX et OPEX) de la transition net-zéro.',
-      tag: '2 mois',
+      tag: '4 mois',
       context: 'Master, 1ère année',
       points: [
             'Comparaison des énergies utilisables en Suisse et des baisses de prix probables selon les avancées technologiques.',
@@ -442,12 +446,14 @@ export const assistant: Role = {
   tasks: [
     {
       id: 'notebooks',
-      name: 'Notebooks R',
+      name: 'Notebooks & exercices',
       points: [
-        'Refonte du cours en notebooks R : statistiques multivariées, tests d’hypothèses, arbres de décision et boosted trees.',
+        'Refonte du cours en notebooks R',
+        'Statistiques multivariées, tests d’hypothèses',
+        'Arbres de décision et boosted trees',
+        'Exercices, corrections et quiz',
       ],
     },
-    { id: 'exercices', name: 'Exercices & quiz', points: ['Exercices, corrections et quiz.'] },
   ],
 }
 
@@ -461,27 +467,36 @@ export const rwb = {
       id: 'reseaux',
       name: 'Réseaux d’eau',
       points: [
-        'Modélisation de réseaux d’évacuation et de distribution des eaux pour des communes ; appui sur des projets de STEP.',
+        'Modélisation de réseaux d’eau pour des communes',
+        'Évacuation et distribution des eaux',
+        'Appui sur des projets de STEP',
       ],
     },
     {
       id: 'automatisation',
       name: 'Données & automatisation',
       points: [
-        'Automatisation du traitement des données d’inspection (Python, SQL, QGIS) et transformation d’abaques hydrauliques en modèles de calcul.',
+        'Traitement automatisé des données d’inspection',
+        'Python, SQL, QGIS',
+        'Abaques hydrauliques transformés en modèles de calcul',
       ],
     },
     {
       id: 'chantiers',
       name: 'Chantiers & appels d’offres',
       points: [
-        'Évaluation d’appels d’offres et suivi de chantiers avec les chefs de projet, dont le contrôle des prix.',
+        'Évaluation d’appels d’offres',
+        'Suivi de chantiers avec les chefs de projet',
+        'Contrôle des prix',
       ],
     },
     {
       id: 'eponge',
       name: 'Ville éponge',
-      points: ['Proposition « ville éponge » pour un prix : comment encourager les villes à se lancer.'],
+      points: [
+        'Proposition « ville éponge » pour un prix',
+        'Comment encourager les villes à se lancer',
+      ],
     },
   ] as Task[],
 }
@@ -503,25 +518,37 @@ export const takeda = {
           id: 'audit',
           name: 'Audit énergétique',
           points: [
-            'Cartographie des utilités (vapeur, froid, CVC, eau, électricité), données de 180 points de mesure.',
+            'Cartographie des utilités : vapeur, froid, CVC, eau, électricité',
+            'Données de 180 points de mesure',
           ],
         },
         {
           id: 'analyse',
           name: 'Analyse en Python',
           points: [
-            'Deux ans de consommations et de factures : baseline, surconsommations, fuites, indicateurs de performance (ISO 50001).',
+            'Deux ans de consommations et de factures',
+            'Baseline, surconsommations, fuites',
+            'Indicateurs de performance (ISO 50001)',
           ],
         },
         {
           id: 'solutions',
           name: 'Solutions étudiées',
-          points: ['CVC, tours de refroidissement, pompes à chaleur, récupération de chaleur, photovoltaïque.'],
+          points: [
+            'CVC',
+            'Tours de refroidissement',
+            'Pompes à chaleur',
+            'Récupération de chaleur',
+            'Photovoltaïque',
+          ],
         },
         {
           id: 'capex',
           name: 'CAPEX & appels d’offres',
-          points: ['Initiation à l’estimation de CAPEX et aux appels d’offres.'],
+          points: [
+            'Initiation à l’estimation de CAPEX',
+            'Initiation aux appels d’offres',
+          ],
         },
       ],
     },
@@ -534,14 +561,17 @@ export const takeda = {
           id: 'powerapps',
           name: 'Power Apps',
           points: [
-            'Applications pour digitaliser les permis de travail et le suivi des entrées et sorties du site.',
+            'Digitalisation des permis de travail',
+            'Suivi des entrées et sorties du site',
           ],
         },
         {
           id: 'powerbi',
           name: 'Power BI',
           points: [
-            'Tableaux de bord : permis à risque, détection des co-activités, alertes de renouvellement des formations.',
+            'Permis à risque',
+            'Détection des co-activités',
+            'Alertes de renouvellement des formations',
           ],
         },
       ],

@@ -26,15 +26,13 @@ type GroupProps = {
   toggle: (id: string) => void
 }
 
-/** Une série de bulles : quand l'une s'ouvre, les autres s'écartent. */
+/** Une série de bulles. L'ouverture décale la suite du parcours : voir `open` dans useScene.ts. */
 export function Bubbles({ items, boxes, openId, toggle }: GroupProps) {
-  const openIndex = items.findIndex((i) => i.id === openId)
   return items.map((item, i) => {
-    const { closed, open, moves } = boxes[i]
+    const { closed, open } = boxes[i]
     const style = {
       '--x': closed.x, '--y': closed.y, '--w': closed.w, '--h': closed.h,
       '--ox': open.x - closed.x, '--oy': open.y - closed.y, '--ow': open.w, '--oh': open.h,
-      '--move': openIndex < 0 ? 0 : moves[openIndex],
       '--color': item.color, '--text': item.text,
     } as CSSProperties
     return (

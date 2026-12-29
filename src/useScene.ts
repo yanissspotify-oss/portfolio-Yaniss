@@ -1,7 +1,7 @@
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useEffect, type RefObject } from 'react'
-import { groundPath, groundY, hatAt, SCROLL_RATIO, STAGE_HEIGHT, stopXs, WALKER_AT, WORLD_WIDTH, type StopId } from './layout'
+import { bubbles, groundPath, groundY, hatAt, pushFrom, SCROLL_RATIO, STAGE_HEIGHT, stopXs, WALKER_AT, WORLD_WIDTH, type BubbleBox, type StopId } from './layout'
 import { Walker } from './walker'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -18,10 +18,13 @@ export type SceneApi = {
   /** Amène un rectangle de l'écran entièrement dans la vue. */
   reveal: (r: DOMRect) => void
   goTo: (stop: StopId) => void
+  /** Fait de la place à la bulle ouverte et l'amène dans la vue ; null quand tout est refermé. */
+  open: (bubble: BubbleBox | null) => void
 }
 type Events = { onMove: () => void; onStop: (stop: StopId) => void }
 
 const STOPS = Object.entries(stopXs) as [StopId, number][]
+const MAX_PUSH = Math.max(...Object.values(bubbles).map((b) => b.push))
 const isLocked = () => document.documentElement.classList.contains('locked')
 
 /** Trajet du bonhomme entre l'accueil et le début du chemin, en unités. */
@@ -80,15 +83,23 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
     let trail = buildTrail({ x: 0, y: 0 }, { x: 1, y: 1 })
     let moved = false
     let stop: StopId | null = null
+    // Bulle ouverte : ce qui commence après `from` est décalé de `by` unités.
+    let push = { from: Infinity, by: 0 }
+    const shiftOf = (x: number) => (x > push.from ? push.by : 0)
 
-    const reveals = [...world.querySelectorAll<HTMLElement | SVGElement>('[data-at]')]
+    const placed = [...world.querySelectorAll<HTMLElement>('[data-at]')].map((el) => ({
+      el,
+      at: Number(el.dataset.at),
+      x: Number(el.closest<HTMLElement>('[style*="--x"]')!.style.getPropertyValue('--x')),
+    }))
+    const reveals = [...placed]
 
     const measure = () => {
       width = stage.clientWidth
       height = stage.clientHeight
       unit = Math.min(height / STAGE_HEIGHT, width / 1200)
       view = width / unit
-      travel = Math.max(0, WORLD_WIDTH - view)
+      travel = Math.max(0, WORLD_WIDTH + push.by - view)
       root.style.setProperty('--u', `${unit}px`)
       track.style.height = `${height + travel * unit * SCROLL_RATIO}px`
       floorTop = 2 * height - STAGE_HEIGHT * unit
@@ -98,7 +109,7 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
       heroTrail.setAttribute('d', trail.d)
       heroTrail.setAttribute('transform', `translate(0 ${floorTop}) scale(${unit})`)
       worldTrail.setAttribute('d', trail.d)
-      ground.setAttribute('d', groundPath(end + 13, WORLD_WIDTH + 40))
+      ground.setAttribute('d', groundPath(end + 13, WORLD_WIDTH + MAX_PUSH + 40))
       walker.reset()
     }
     measure()
@@ -139,19 +150,19 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
         py = floorTop + (at.y - groundY(d)) * unit - window.scrollY
       }
       figure.style.transform = `translate3d(${px}px,${py}px,0)`
-      walker.update(d, dt, time, down < 1 ? null : hatAt(d), travel - offset < 40)
+      walker.update(d, dt, time, down < 1 ? null : hatAt(d > push.from + push.by ? d - push.by : Math.min(d, push.from)), travel - offset < 40)
 
       const edge = down > 0.35 ? offset + view * 0.93 : -1
       for (let i = reveals.length - 1; i >= 0; i--) {
-        if (Number(reveals[i].dataset.at) < edge) {
-          reveals[i].classList.add('in')
+        if (reveals[i].at + shiftOf(reveals[i].x) < edge) {
+          reveals[i].el.classList.add('in')
           reveals.splice(i, 1)
         }
       }
 
       // Frise : le repère avance régulièrement entre deux étapes.
       let i = STOPS.length - 1
-      const goal = (k: number) => Math.min(travel, Math.max(0, STOPS[k][1]))
+      const goal = (k: number) => Math.min(travel, Math.max(0, STOPS[k][1] + shiftOf(STOPS[k][1])))
       while (i > 0 && offset < goal(i) - 2) i--
       const next = Math.min(STOPS.length - 1, i + 1)
       const span = goal(next) - goal(i)
@@ -190,13 +201,40 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
     }
     const stopGlide = () => gsap.killTweensOf(auto)
     api.current = {
-      goTo: (id) => glide(stopXs[id]),
+      open: () => {},
+      goTo: (id) => glide(stopXs[id] + shiftOf(stopXs[id])),
       reveal: (r) => {
         const margin = 24 * unit
         const shift = r.left < margin ? r.left - margin : r.right > width - margin ? r.right - width + margin : 0
         const above = track.getBoundingClientRect().top > 2
         if (shift || above) glide(state.p * travel + shift / unit)
       },
+    }
+
+    api.current.open = (bubble) => {
+      const before = push.by
+      push = bubble ? { from: pushFrom(bubble), by: bubble.push } : { from: Infinity, by: 0 }
+      for (const { el, x } of placed) {
+        const by = shiftOf(x)
+        el.style.setProperty('--shift', `${by}`)
+        // Le panneau reste planté sur le chemin, qui n'est pas plat.
+        if (el.classList.contains('signpost')) {
+          const foot = x + el.offsetWidth / unit / 2
+          el.style.setProperty('--lift', `${groundY(foot + by) - groundY(foot)}`)
+        }
+      }
+      if (push.by !== before) {
+        // Le parcours s'allonge : on recale le défilement sans bouger le décor.
+        const trigger = tween.scrollTrigger!
+        trigger.refresh()
+        trigger.getTween()?.progress(1)
+        // Sa progression peut être périmée d'une image : on part du défilement réel.
+        tween.progress(gsap.utils.clamp(0, 1, (window.scrollY - trigger.start) / (trigger.end - trigger.start)))
+      }
+      if (bubble) {
+        const left = (bubble.open.x - state.p * travel) * unit
+        api.current?.reveal(new DOMRect(left, 0, bubble.open.w * unit, 1))
+      }
     }
 
     const onWheel = (e: WheelEvent) => {

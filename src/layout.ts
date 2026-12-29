@@ -35,93 +35,52 @@ const CLOSED = [
 ]
 
 /**
- * Une bulle : sa place fermée, son blob ouvert, et son décalage horizontal quand une voisine s'ouvre.
- * Les voisines s'écartent, donc une bulle ouverte ne recouvre jamais un autre bouton.
+ * Une bulle : sa place fermée, son blob ouvert, et `push` : de combien la suite du parcours
+ * se décale vers la droite pendant qu'elle est ouverte. Fermées, les bulles peuvent donc se toucher.
  */
-export type BubbleBox = { closed: Box; open: Box; moves: number[] }
-export type FamilyBox = BubbleBox & { arrow: string; tip: string }
+export type BubbleBox = { closed: Box; open: Box; push: number }
+/** Tout ce qui commence après ce point se décale quand la bulle s'ouvre. */
+export const pushFrom = (b: BubbleBox) => b.closed.x + 50
 
-const GAP = 30
+const withPush = (list: { closed: Box; open: Box }[], next: number, gap: number): BubbleBox[] =>
+  list.map((b, i) => ({ ...b, push: Math.max(0, b.open.x + b.open.w + gap - (list[i + 1]?.closed.x ?? next)) }))
 
-/** Bulles de cours : une rangée. */
-function placeYear(year: Year, start: number, from: { x: number; y: number }) {
-  const sizes = year.families.map((f, i) => ({ open: openSize(f.courses.length), closed: CLOSED[i % CLOSED.length] }))
-  const total = sizes.reduce((sum, s) => sum + s.closed.w, 0)
-  const width = Math.max(...sizes.map((s) => s.open.w + total - s.closed.w)) + GAP * (sizes.length - 1)
-  const gap = (width - total) / (sizes.length + 0.5)
+const YEAR_GAP = 56
+/** Largeur de l'étiquette d'année, qui coiffe ses bulles. */
+const YEAR_TAG_W = 440
 
-  // Bulles fermées : proches du grand blob, puis espacées régulièrement.
-  let x = start + gap * 0.4
-  const closedXs = sizes.map((s) => {
-    const at = x
-    x += s.closed.w + gap
-    return at
+/** Bulles de cours : une rangée serrée sous l'étiquette de l'année. */
+function placeYear(year: Year, start: number) {
+  let x = start
+  const list = year.families.map((f, i) => {
+    const size = openSize(f.courses.length)
+    const c = CLOSED[i % CLOSED.length]
+    const closed = { x, ...c }
+    const y = Math.max(196, Math.min(592 - size.h, c.y + c.h / 2 - size.h / 2 + 30))
+    const open = { x: i ? x + 14 : x, y, ...size }
+    x += c.w + 4
+    return { closed, open }
   })
-  // Positions quand la bulle k est ouverte.
-  const states = sizes.map((_, k) => {
-    const used = sizes.reduce((sum, s, i) => sum + (i === k ? s.open.w : s.closed.w) + GAP, -GAP)
-    let at = start + (width - used) * 0.4
-    return sizes.map((s, i) => {
-      const left = at
-      at += (i === k ? s.open.w : s.closed.w) + GAP
-      return left
-    })
-  })
-
-  const boxes = sizes.map(({ open: size, closed: c }, i): FamilyBox => {
-    const closed = { x: closedXs[i], ...c }
-    const y = Math.max(190, Math.min(592 - size.h, c.y + c.h / 2 - size.h / 2 + 30))
-    const open = { x: states[i][i], y, ...size }
-    const moves = states.map((state, k) => (k === i ? 0 : state[i] - closed.x))
-    const ex = closed.x - 10
-    if (i === 0) {
-      const ey = closed.y + 86
-      const rise = Math.min(130, (ex - from.x) * 0.42)
-      return { closed, open, moves, arrow: `M${from.x} ${from.y}Q${(from.x + ex) / 2} ${from.y - rise} ${ex} ${ey}`, tip: tip(ex, ey, 36) }
-    }
-    const ey = closed.y + (i === 1 ? 162 : 196)
-    const sag = i === 1 ? 80 : 185
-    const sy = from.y + 150 + i * 14
-    const reach = (ex - from.x) * 0.4
-    return {
-      closed, open, moves,
-      arrow: `M${from.x - 26} ${sy}C${from.x + reach * 0.6} ${sy + sag} ${ex - reach} ${ey + sag} ${ex} ${ey}`,
-      tip: tip(ex, ey, -24),
-    }
-  })
-  return { boxes, end: start + width }
-}
-
-function tip(x: number, y: number, deg: number) {
-  const arm = (a: number) => {
-    const r = ((deg + a) * Math.PI) / 180
-    return `${(x - 21 * Math.cos(r)).toFixed(1)} ${(y - 21 * Math.sin(r)).toFixed(1)}`
-  }
-  return `M${arm(35)}L${x} ${y}L${arm(-35)}`
+  const end = Math.max(x, start + YEAR_TAG_W)
+  return { boxes: withPush(list, end + YEAR_GAP, 26), end }
 }
 
 const TASK = { w: 204, h: 178 }
 const TASK_OPEN = { w: 450, h: 372 }
+const TASK_STEP = 110
 
-/** Bulles de tâches : deux rangées en quinconce. */
+/** Bulles de tâches : deux rangées en quinconce, serrées. */
 function placeTasks(count: number, start: number): { boxes: BubbleBox[]; end: number } {
-  const col = TASK.w + 18
-  const columns = (k: number) => Math.ceil(k / 2) + Math.ceil((count - 1 - k) / 2)
-  const width = Math.max(...Array.from({ length: count }, (_, k) => columns(k))) * col + TASK_OPEN.w
-  const step = Math.min(TASK.w * 0.92, (width - TASK.w) / Math.max(1, count - 1))
-  const lead = (width - TASK.w - step * (count - 1)) * 0.25
-  const boxes = Array.from({ length: count }, (_, i): BubbleBox => {
-    const closed = { x: start + lead + step * i, y: i % 2 ? 396 : 190, ...TASK }
-    const slack = (k: number) => (width - columns(k) * col - TASK_OPEN.w) / 2
-    const openX = (k: number) => start + slack(k) + Math.ceil(k / 2) * col
-    const moves = Array.from({ length: count }, (_, k) => {
-      if (k === i) return 0
-      const x = i < k ? start + slack(k) + Math.floor(i / 2) * col : openX(k) + TASK_OPEN.w + 18 + Math.floor((i - k - 1) / 2) * col
-      return x - closed.x
-    })
-    return { closed, open: { x: openX(i), y: 206, ...TASK_OPEN }, moves }
+  const list = Array.from({ length: count }, (_, i) => {
+    const x = start + TASK_STEP * i
+    const y = count === 1 ? 270 : i % 2 ? 376 : 200
+    return {
+      closed: { x, y, ...TASK },
+      open: { x: i ? x - TASK_STEP + TASK.w + 14 : x, y: 206, ...TASK_OPEN },
+    }
   })
-  return { boxes, end: start + width }
+  const end = start + TASK_STEP * (count - 1) + TASK.w
+  return { boxes: withPush(list, end + 60, 40), end }
 }
 
 const CARD_STEP = 462
@@ -138,22 +97,15 @@ const take = (w: number) => {
   return x
 }
 
-type YearPlace = { x: number; boxes: FamilyBox[] }
-const years = (list: Year[], blobX: number, cardCounts: number[]) =>
+type YearPlace = { x: number; boxes: BubbleBox[] }
+const years = (list: Year[], cardCounts: number[]) =>
   list.map((year, i): { year: YearPlace; sign: number; cards: number[] } => {
-    // La première année part du grand blob du diplôme, les suivantes d'un petit blob d'année.
     const x = cursor
-    const first = i === 0
-    const { boxes, end } = placeYear(
-      year,
-      first ? x : x + 346,
-      first ? { x: blobX + 562, y: 288 } : { x: x + 306, y: 262 },
-    )
-    cursor = end + 40
+    const { boxes, end } = placeYear(year, x)
+    cursor = end + YEAR_GAP
     const sign = cursor
     if (cardCounts[i]) cursor += SIGN_W + 70
     const cards = Array.from({ length: cardCounts[i] ?? 0 }, () => take(CARD_STEP))
-    cursor += 50
     return { year: { x, boxes }, sign, cards }
   })
 
@@ -161,17 +113,17 @@ type RolePlace = { x: number; tasks: BubbleBox[] }
 /** Un blob d'expérience suivi de ses bulles de tâches. */
 function role(count: number, blobWidth: number): RolePlace {
   const x = cursor
-  const { boxes, end } = placeTasks(count, x + blobWidth + 24)
-  cursor = end + 70
+  const { boxes, end } = placeTasks(count, x + blobWidth + 4)
+  cursor = end + 60
   return { x, tasks: boxes }
 }
 
 const maturiteX = take(740)
-const bachelorX = take(612)
-const bachelorPlaces = years(bachelorYears, bachelorX, bachelorYears.map((_, i) => (i === bachelorYears.length - 1 ? bachelorProjects.length : 0)))
+const bachelorX = take(592)
+const bachelorPlaces = years(bachelorYears, bachelorYears.map((_, i) => (i === bachelorYears.length - 1 ? bachelorProjects.length : 0)))
 const jobsPlace = role(jobs.tasks.length, 390)
-const masterX = take(612)
-const masterPlaces = years(masterYears, masterX, masterProjects.map((p) => p.length))
+const masterX = take(592)
+const masterPlaces = years(masterYears, masterProjects.map((p) => p.length))
 const assistantPlace = role(assistant.tasks.length, 410)
 const rwbPlace = role(rwb.tasks.length, 590)
 const takedaX = take(1240)
@@ -204,3 +156,13 @@ export function hatAt(x: number): 'cap' | 'helmet' | null {
   if (x > rwbPlace.x - 20 && x < contactX - 60) return 'helmet'
   return null
 }
+
+/** Bulles du parcours, par identifiant. */
+export const bubbles: Record<string, BubbleBox> = {}
+const register = (items: { id: string }[], boxes: BubbleBox[]) => items.forEach((item, i) => (bubbles[item.id] = boxes[i]))
+bachelorYears.forEach((y, i) => register(y.families, bachelorPlaces[i].year.boxes))
+masterYears.forEach((y, i) => register(y.families, masterPlaces[i].year.boxes))
+register(jobs.tasks, jobsPlace.tasks)
+register(assistant.tasks, assistantPlace.tasks)
+register(rwb.tasks, rwbPlace.tasks)
+takeda.roles.forEach((r, i) => register(r.tasks, takedaRoles[i].tasks))
