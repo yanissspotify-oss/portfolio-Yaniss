@@ -1,7 +1,22 @@
-import type { Ref } from 'react'
+import type { CSSProperties, Ref } from 'react'
 import { BONES } from '../walker'
 
 const Bone = ({ part, length }: { part: string; length: number }) => <line data-part={part} y2={length} />
+
+/** Confettis du diplôme : quelques morceaux qui jaillissent de la toque puis retombent. */
+const COLORS = ['#fae056', '#32c8ff', '#00bf63', '#ff5a4f', '#ae8df5']
+const CONFETTI = Array.from({ length: 22 }, (_, i) => {
+  const side = i % 2 ? 1 : -1
+  const spread = 5 + ((i * 37) % 84)
+  return {
+    color: COLORS[i % COLORS.length],
+    round: i % 4 === 0,
+    style: {
+      '--fly': `${side * spread}px`, '--up': `${-34 - ((i * 23) % 38)}px`, '--down': `${54 + ((i * 29) % 70)}px`,
+      '--r': `${side * (200 + ((i * 53) % 260))}deg`, '--d': `${(i % 5) * 0.03}s`,
+    } as CSSProperties,
+  }
+})
 
 /** Squelette SVG du bonhomme. Les positions sont calculées par walker.ts. */
 export function WalkerFigure({ ref }: { ref: Ref<SVGSVGElement> }) {
@@ -42,6 +57,11 @@ export function WalkerFigure({ ref }: { ref: Ref<SVGSVGElement> }) {
       </g>
       {leg(0)}
       {arm(0)}
+      <g data-part="party" className="party">
+        {CONFETTI.map((c, i) => (
+          <rect key={i} x="-4" y="-3" width={c.round ? 7 : 9} height={c.round ? 7 : 5} rx={c.round ? 3.5 : 1} fill={c.color} style={c.style} />
+        ))}
+      </g>
     </svg>
   )
 }

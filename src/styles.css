@@ -203,23 +203,31 @@ h2, h3, h4 { line-height: 1.2; }
 .field.f2 { color: #a5e6ff; }
 .field.f3 { color: #ffd0cb; }
 
-.demos h2 { font-style: italic; color: #00602f; }
-.acad h2 { color: #a81015; }
-.demos ul { display: flex; border-radius: 99px; background: #00bf63; }
-.acad ul { background: #d81f1f; }
-.demos li { position: relative; flex: 1 1 auto; }
-.demos li > button { width: 100%; font-weight: 700; color: #04301a; border-radius: 99px; text-decoration: underline; text-underline-offset: 0.2em; }
-.acad li > button { color: #fff; }
-.demos li > button:hover, .demos li.open > button { background: rgb(255 255 255 / 0.28); }
-.acad li > button:hover, .acad li.open > button { background: rgb(0 0 0 / 0.2); }
-.demo-card { background: #8be0b2; color: #04301a; border-radius: 28px; padding: 20px 22px; font-size: 15px; }
+.demos h2 { width: fit-content; font-style: italic; font-weight: 700; color: #00602f; background: #dcf5e8; border-radius: 0.55em; padding: 0.22em 0.75em; rotate: -2deg; }
+.acad h2 { color: #a81015; background: #ffe0e0; rotate: 2deg; }
+.demos ul { display: flex; }
+.demos li { position: relative; }
+.demos li > :is(a, button) { display: block; text-align: left; color: #04301a; text-decoration: none; border-radius: 24px 32px 22px 30px; }
+.acad li > a { color: #fff; }
+.demos button { cursor: default; }
+.tile { display: flex; align-items: center; gap: 0.5em; font-weight: 700; background: #00bf63; border-radius: 24px 32px 22px 30px; padding: 0.42em 0.6em 0.42em 0.45em; transition: transform 0.3s var(--pop); }
+.acad .tile { background: #d81f1f; border-radius: 30px 22px 32px 24px; }
+.glyph { flex: none; width: 2.05em; height: 2.05em; transition: transform 0.35s var(--pop); }
+.tile-go { flex: none; width: 1.35em; height: 1.35em; border-radius: 50%; background: var(--ink); fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.3s var(--pop); }
+.tile-soon { font-size: 0.62em; line-height: 1.15; border: 1.5px dashed currentColor; border-radius: 0.9em; padding: 0.3em 0.6em; }
+li:nth-child(odd) > * > .tile { rotate: -1.6deg; }
+li:nth-child(even) > * > .tile { rotate: 1.6deg; }
+.demos li > :is(a, button):is(:hover, :focus-visible) .tile { transform: translateY(-4px) rotate(1.2deg) scale(1.04); }
+.demos li > :is(a, button):is(:hover, :focus-visible) .glyph { transform: rotate(-12deg) scale(1.12); }
+.demos li > a:is(:hover, :focus-visible) .tile-go { transform: translate(2px, -2px) scale(1.12); }
+.demo-card { display: block; background: #8be0b2; color: #04301a; border-radius: 28px 36px 26px 34px; padding: 20px 22px; font-size: 15px; }
+.demo-text { display: block; }
 .acad .demo-card { background: #c4161c; color: #fff; }
 .demo-card img { width: 100%; border-radius: 14px; margin: 12px 0; display: block; }
 .sketch { display: block; width: 100%; margin: 12px 0; background: rgb(255 255 255 / 0.45); border-radius: 16px; }
 .acad .sketch { background: rgb(0 0 0 / 0.16); }
-.demo-card a, .soon { display: inline-block; background: var(--ink); color: #fff; font-weight: 700; border-radius: 99px; padding: 9px 18px; text-decoration: none; }
-.demo-card a:hover { text-decoration: underline; }
-.soon { background: none; color: inherit; border: 2px dashed currentColor; padding: 7px 16px; }
+.demo-go { display: inline-block; background: var(--ink); color: #fff; font-weight: 700; border-radius: 99px; padding: 9px 18px; }
+button .demo-go { background: none; color: inherit; border: 2px dashed currentColor; padding: 7px 16px; }
 
 .scene .hero { height: 100vh; height: 100dvh; overflow: clip; font-size: calc(var(--u) * 20); }
 .scene .hero > :not(svg) { position: absolute; }
@@ -239,13 +247,16 @@ h2, h3, h4 { line-height: 1.2; }
 .scene .hero .actions { margin-top: calc(var(--u) * 26); font-size: calc(var(--u) * 21); }
 .scene .hero .main { font-size: calc(var(--u) * 24); }
 .scene .demos-bar { left: 2.5%; right: 2.5%; top: calc(var(--u) * 116); display: flex; justify-content: space-between; align-items: end; pointer-events: none; z-index: 2; }
-.scene .demos { pointer-events: auto; width: 38%; }
-.scene .acad { width: 24%; margin-top: 0; }
-.scene .demos h2 { font-size: calc(var(--u) * 20); text-align: center; margin-bottom: calc(var(--u) * 5); }
-.scene .demos li > button { font-size: calc(var(--u) * 20); padding: calc(var(--u) * 10) calc(var(--u) * 10); }
-.scene .demo { position: absolute; top: 100%; left: 0; padding-top: 12px; width: 370px; visibility: hidden; opacity: 0; transform: translateY(-14px) scale(0.94); transform-origin: 30% 0; transition: transform 0.35s var(--pop), opacity 0.15s, visibility 0s 0.15s; }
+.scene .demos { pointer-events: auto; font-size: calc(var(--u) * 19); }
+.scene .demos h2 { font-size: calc(var(--u) * 19); margin: 0 0 calc(var(--u) * 9) calc(var(--u) * 6); }
+.scene .acad h2 { margin-left: auto; }
+.scene .demos ul { gap: calc(var(--u) * 10); }
+.scene .tile { white-space: nowrap; }
+
+.scene .demo { position: absolute; top: 100%; left: 0; padding-top: 14px; width: 350px; visibility: hidden; opacity: 0; transform: translateY(-14px) scale(0.94); transform-origin: 30% 0; transition: transform 0.35s var(--pop), opacity 0.15s, visibility 0s 0.15s; }
 .scene .acad .demo { left: auto; right: 0; }
-.scene .open .demo { visibility: visible; opacity: 1; transform: none; transition: transform 0.35s var(--pop), opacity 0.15s; }
+.scene .demos li > :is(a, button):is(:hover, :focus-visible) .demo { visibility: visible; opacity: 1; transform: none; transition: transform 0.35s var(--pop), opacity 0.15s; }
+.scene .demos li:is(:hover, :focus-within) { z-index: 1; }
 
 /* ---------- Scène horizontale ---------- */
 .scene .stage { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: clip; }
@@ -391,12 +402,6 @@ h2, h3, h4 { line-height: 1.2; }
 .page .hero-about .pill:not(.main) { box-shadow: inset 0 0 0 2px var(--ink); }
 .page .actions { margin-top: 16px; }
 .page .demos { max-width: 680px; margin: 26px auto 0; padding: 0 16px; }
-.page .demos h2 { font-size: 18px; margin: 0 8px 8px; }
-.page .demos ul { flex-direction: column; border-radius: 28px; padding: 4px; }
-.page .demos li > button { padding: 12px; font-size: 17px; border-radius: 24px; }
-.page .demo { display: none; padding: 6px 4px 4px; }
-.page .open .demo { display: block; }
-.page .demo-card { border-radius: 22px; }
 
 .page .track { max-width: 720px; margin: 0 auto; padding-bottom: 72px; }
 .page { overflow-x: clip; }
@@ -478,3 +483,26 @@ h2, h3, h4 { line-height: 1.2; }
 .page .task.is-open .bubble-text strong { white-space: nowrap; }
 .page .step .highlight { padding-top: 34px; }
 .page .note { font-size: 14px; white-space: nowrap; }
+
+/* Projets de l'accueil dans la page verticale : le texte est toujours visible. */
+.page .demos { font-size: 18px; }
+.page .demos h2 { font-size: 18px; margin: 0 0 12px 4px; }
+.page .demos ul { flex-direction: column; gap: 12px; }
+.page .demos li > :is(a, button) { width: 100%; font-size: inherit; background: #8be0b2; }
+.page .demos li > * > .tile { rotate: none; }
+.page .acad li > a { background: #c4161c; }
+.page .tile-go, .page .tile-soon { margin-left: auto; }
+.page .tile-soon { font-size: 13px; }
+.page .demo-card { background: none; padding: 12px 18px 16px; font-size: 16px; }
+.page .demo-card :is(.sketch, img, .demo-go) { display: none; }
+
+/* ---------- Confettis du diplôme ---------- */
+.party rect { opacity: 0; }
+.party.burst rect { animation: confetti 1.3s var(--d) both; }
+@keyframes confetti {
+  0% { opacity: 1; transform: translate(0, 0) scale(0.3); animation-timing-function: cubic-bezier(0.1, 0.8, 0.4, 1); }
+  35% { opacity: 1; transform: translate(calc(var(--fly) * 0.75), var(--up)) rotate(calc(var(--r) * 0.4)); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--fly), var(--down)) rotate(var(--r)); }
+}
+.party { stroke: none; }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type Ref } from 'react'
+import type { MouseEvent, Ref } from 'react'
 import portrait from '../assets/photos/portrait.webp'
 import { home, site, TODO, type Demo } from '../content'
 import { accueil, rond } from '../shapes'
@@ -49,86 +49,79 @@ function Sketch({ id }: { id: string }) {
   )
 }
 
-type GroupProps = {
-  title: string
-  demos: Demo[]
-  kind: 'perso' | 'acad'
-  open: string | null
-  setOpen: (id: string | null) => void
-}
-
-function Group({ title, demos, kind, open, setOpen }: GroupProps) {
-  // Ouverte au survol, la carte reste ouverte si on clique.
-  const pinned = useRef(false)
-  const hover = (id: string | null) => (e: PointerEvent) => {
-    if (e.pointerType !== 'mouse') return
-    if (id) {
-      if (open !== id) pinned.current = false
-      setOpen(id)
-    } else if (!pinned.current) setOpen(null)
-  }
+/** Pictogramme d'un projet, dessiné dans une pastille. */
+function Glyph({ id }: { id: string }) {
   return (
-    <section className={`demos ${kind}`}>
-      <h2>{title}</h2>
-      <ul>
-        {demos.map((d) => {
-          const shot = capture(d.id)
-          const isOpen = open === d.id
-          return (
-            <li key={d.id} className={isOpen ? 'open' : ''} onPointerEnter={hover(d.id)} onPointerLeave={hover(null)}>
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                aria-controls={`demo-${d.id}`}
-                onClick={() => {
-                  if (isOpen && !pinned.current && matchMedia('(hover: hover)').matches) pinned.current = true
-                  else {
-                    pinned.current = !isOpen
-                    setOpen(isOpen ? null : d.id)
-                  }
-                }}
-              >
-                {d.name}
-              </button>
-              <div className="demo" id={`demo-${d.id}`}>
-                <div className="demo-card">
-                  <p>{d.text}</p>
-                  {shot ? <img src={shot} alt="" loading="lazy" /> : <Sketch id={d.id} />}
-                  {d.url === TODO ? (
-                    <span className="soon">{site.soon}</span>
-                  ) : (
-                    <a href={d.url} target="_blank" rel="noreferrer">
-                      {site.openSite}
-                    </a>
-                  )}
-                </div>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
+    <svg className="glyph" viewBox="0 0 40 40" aria-hidden="true">
+      <path d="M21 1C31 0 39 8 39 19S32 39 20 39 1 32 1 21 10 2 21 1Z" fill={{ youstats: '#fff', spotistats: '#16213f', timelinewrapped: '#fae056' }[id] ?? '#fae056'} />
+      {id === 'youstats' && (
+        <>
+          <rect x="8" y="11.5" width="24" height="17" rx="5" fill="#e0211b" />
+          <path d="M17.5 15.8l7 4.2-7 4.2z" fill="#fff" />
+        </>
+      )}
+      {id === 'spotistats' && <path d="M10 16q10-4 20 2M12 21.5q8-3 16 1.6M13.5 26.6q6.5-2.2 13 1.3" fill="none" stroke="#5be39a" strokeWidth="2.8" strokeLinecap="round" />}
+      {id === 'timelinewrapped' && (
+        <path d="M20 32C11 22 13 9 20 9S29 22 20 32ZM20 20.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fillRule="evenodd" fill="#26377f" />
+      )}
+      {id === 'energy' && <path d="M23 7L11 22h7l-2 11 13-16h-8z" fill="#16213f" />}
+    </svg>
   )
 }
 
-export function Hero({ ref, onStart }: { ref: Ref<HTMLElement>; onStart: (e: MouseEvent) => void }) {
-  const [open, setOpen] = useState<string | null>(null)
-  useEffect(() => {
-    if (!open) return
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(null)
-    const outside = (e: Event) => {
-      if (!(e.target as Element).closest?.('.demos li')) setOpen(null)
-    }
-    window.addEventListener('keydown', key)
-    window.addEventListener('pointerdown', outside)
-    window.addEventListener('focusin', outside)
-    return () => {
-      window.removeEventListener('keydown', key)
-      window.removeEventListener('pointerdown', outside)
-      window.removeEventListener('focusin', outside)
-    }
-  }, [open])
+/** Vignette d'un projet : un vrai lien vers le site, avec un aperçu au survol ou au focus. */
+function DemoTile({ demo: d }: { demo: Demo }) {
+  const shot = capture(d.id)
+  const online = d.url !== TODO
+  const inside = (
+    <>
+      <span className="tile">
+        <Glyph id={d.id} />
+        <span className="tile-name">{d.name}</span>
+        {online ? (
+          <svg className="tile-go" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7.5 16.5L16.5 7.5M9 7.5h7.5V15" />
+          </svg>
+        ) : (
+          <span className="tile-soon">{site.soonShort}</span>
+        )}
+      </span>
+      <span className="demo" id={`demo-${d.id}`}>
+        <span className="demo-card">
+          <span className="demo-text">{d.text}</span>
+          {shot ? <img src={shot} alt="" loading="lazy" /> : <Sketch id={d.id} />}
+          <span className="demo-go">{online ? site.openSite : site.soon}</span>
+        </span>
+      </span>
+    </>
+  )
+  return (
+    <li>
+      {online ? (
+        <a href={d.url} target="_blank" rel="noreferrer" aria-label={`${d.name}, ${site.openSite.toLowerCase()}`} aria-describedby={`demo-${d.id}`}>
+          {inside}
+        </a>
+      ) : (
+        <button type="button" aria-disabled="true" aria-label={`${d.name}, ${site.soon.toLowerCase()}`} aria-describedby={`demo-${d.id}`}>
+          {inside}
+        </button>
+      )}
+    </li>
+  )
+}
 
+const Group = ({ title, demos, kind }: { title: string; demos: Demo[]; kind: 'perso' | 'acad' }) => (
+  <section className={`demos ${kind}`}>
+    <h2>{title}</h2>
+    <ul>
+      {demos.map((d) => (
+        <DemoTile key={d.id} demo={d} />
+      ))}
+    </ul>
+  </section>
+)
+
+export function Hero({ ref, onStart }: { ref: Ref<HTMLElement>; onStart: (e: MouseEvent) => void }) {
   return (
     <header className="hero" ref={ref}>
       <svg className="trail" aria-hidden="true">
@@ -187,8 +180,8 @@ export function Hero({ ref, onStart }: { ref: Ref<HTMLElement>; onStart: (e: Mou
       </div>
 
       <div className="demos-bar">
-        <Group kind="perso" {...home.personal} open={open} setOpen={setOpen} />
-        <Group kind="acad" {...home.academic} open={open} setOpen={setOpen} />
+        <Group kind="perso" {...home.personal} />
+        <Group kind="acad" {...home.academic} />
       </div>
     </header>
   )

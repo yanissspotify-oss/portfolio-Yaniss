@@ -53,6 +53,7 @@ export const site = {
   seeDetails: 'Voir les détails',
   openSite: 'Ouvrir le site',
   soon: 'Bientôt en ligne',
+  soonShort: 'Bientôt',
 }
 
 export const home = {
@@ -467,18 +468,19 @@ export const rwb = {
       id: 'reseaux',
       name: 'Réseaux d’eau',
       points: [
-        'Modélisation de réseaux d’eau pour des communes',
-        'Évacuation et distribution des eaux',
+        'Modélisation de réseaux d’eau et de PGEE pour éviter les inondations',
+        'Modélisation des eaux à l’échelle d’un bassin versant',
         'Appui sur des projets de STEP',
       ],
     },
     {
       id: 'automatisation',
-      name: 'Données & automatisation',
+      name: 'Inspections & SIG',
       points: [
-        'Traitement automatisé des données d’inspection',
-        'Python, SQL, QGIS',
+        'Observations caméra des conduites (fichiers db3) transposées dans un SIG',
+        'Coordonnées et qualification de chaque observation directement dans QGIS',
         'Abaques hydrauliques transformés en modèles de calcul',
+        'Python, SQL, QGIS',
       ],
     },
     {
@@ -494,8 +496,9 @@ export const rwb = {
       id: 'eponge',
       name: 'Ville éponge',
       points: [
-        'Proposition « ville éponge » pour un prix',
-        'Comment encourager les villes à se lancer',
+        'Aide à un chef de projet pour écrire une proposition de projet',
+        'En collaboration avec une ville valaisanne',
+        'But : promouvoir l’efficacité de ce type de projets',
       ],
     },
   ] as Task[],
@@ -518,7 +521,9 @@ export const takeda = {
           id: 'audit',
           name: 'Audit énergétique',
           points: [
-            'Cartographie des utilités : vapeur, froid, CVC, eau, électricité',
+            'Lecture de centaines de P&ID et de schémas électriques',
+            'Cartographie des consommateurs d’eau, de gaz et d’électricité',
+            'Cheminement des utilités du site',
             'Données de 180 points de mesure',
           ],
         },
@@ -533,13 +538,12 @@ export const takeda = {
         },
         {
           id: 'solutions',
-          name: 'Solutions étudiées',
+          name: 'KPI & rendements',
           points: [
-            'CVC',
-            'Tours de refroidissement',
-            'Pompes à chaleur',
-            'Récupération de chaleur',
-            'Photovoltaïque',
+            'Mise en observation des KPI de process',
+            'Rendements des machines comparés aux indicateurs des constructeurs',
+            'Estimation des baisses de coûts à partir de ces indicateurs',
+            'Aussi étudiés : pompes à chaleur, récupération de chaleur, photovoltaïque',
           ],
         },
         {

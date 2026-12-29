@@ -44,6 +44,7 @@ export class Walker {
   private stillFor = 1
   private active = false
   private wave = 0
+  private hat: 'cap' | 'helmet' | null = null
   private hats = { cap: 0, helmet: 0 }
 
   constructor(private root: SVGGElement) {
@@ -55,6 +56,14 @@ export class Walker {
   /** À appeler quand le décor saute (redimensionnement). */
   reset() {
     this.last = null
+  }
+
+  /** Diplôme obtenu : un petit jet de confettis au moment où il coiffe la toque. */
+  private celebrate() {
+    const party = this.parts.party
+    party.classList.remove('burst')
+    party.getBoundingClientRect() // relance l'animation CSS
+    party.classList.add('burst')
   }
 
   update(d: number, dt: number, time: number, hat: 'cap' | 'helmet' | null = null, waving = false) {
@@ -92,6 +101,8 @@ export class Walker {
     } else {
       this.feet.forEach((f, i) => this.settleFoot(f, this.feet[1 - i], d, i ? -13 : 13, dt))
     }
+    if (hat === 'cap' && this.hat !== 'cap' && this.dir > 0 && delta > 0 && this.speed < 2600) this.celebrate()
+    this.hat = hat
     this.wave = toward(this.wave, waving && !this.active ? 1 : 0, 7, dt)
     for (const name of ['cap', 'helmet'] as const) {
       this.hats[name] = toward(this.hats[name], hat === name ? 1 : 0, 12, dt)
@@ -177,6 +188,7 @@ export class Walker {
     const neckX = hipX + Math.sin(lean) * torso
     const neckY = hipY - Math.cos(lean) * torso
     this.bone('torso', hipX, hipY, neckX, neckY, TORSO)
+    this.set('party', `translate(${neckX} ${neckY - 50})`)
     this.set(
       'head',
       `translate(${neckX + Math.sin(lean) * 27} ${neckY - 27 - breath * 0.5 + go * beat * 0.8})`,

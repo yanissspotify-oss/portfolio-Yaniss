@@ -1,4 +1,4 @@
-import { assistant, bachelorProjects, bachelorYears, jobs, masterProjects, masterYears, rwb, takeda, type Year } from './content'
+import { assistant, bachelorProjects, bachelorYears, jobs, masterProjects, masterYears, rwb, takeda, type Task, type Year } from './content'
 
 // Géométrie de la scène, en unités : la scène fait toujours 900 unités de haut.
 // Les positions horizontales se calculent toutes seules à partir du contenu.
@@ -66,17 +66,19 @@ function placeYear(year: Year, start: number) {
 }
 
 const TASK = { w: 204, h: 178 }
-const TASK_OPEN = { w: 450, h: 372 }
+/** Taille ouverte selon la longueur du texte. */
+const taskOpen = (t: Task) => (t.points.join().length + (t.subtitle ?? '').length > 145 ? { w: 640, h: 384 } : { w: 450, h: 372 })
 const TASK_STEP = 110
 
 /** Bulles de tâches : deux rangées en quinconce, serrées. */
-function placeTasks(count: number, start: number): { boxes: BubbleBox[]; end: number } {
-  const list = Array.from({ length: count }, (_, i) => {
+function placeTasks(tasks: Task[], start: number): { boxes: BubbleBox[]; end: number } {
+  const count = tasks.length
+  const list = tasks.map((task, i) => {
     const x = start + TASK_STEP * i
     const y = count === 1 ? 270 : i % 2 ? 376 : 200
     return {
       closed: { x, y, ...TASK },
-      open: { x: i ? x - TASK_STEP + TASK.w + 14 : x, y: 206, ...TASK_OPEN },
+      open: { x: i ? x - TASK_STEP + TASK.w + 14 : x, y: 206, ...taskOpen(task) },
     }
   })
   const end = start + TASK_STEP * (count - 1) + TASK.w
@@ -111,9 +113,9 @@ const years = (list: Year[], cardCounts: number[]) =>
 
 type RolePlace = { x: number; tasks: BubbleBox[] }
 /** Un blob d'expérience suivi de ses bulles de tâches. */
-function role(count: number, blobWidth: number): RolePlace {
+function role(tasks: Task[], blobWidth: number): RolePlace {
   const x = cursor
-  const { boxes, end } = placeTasks(count, x + blobWidth + 4)
+  const { boxes, end } = placeTasks(tasks, x + blobWidth + 4)
   cursor = end + 60
   return { x, tasks: boxes }
 }
@@ -121,13 +123,13 @@ function role(count: number, blobWidth: number): RolePlace {
 const maturiteX = take(740)
 const bachelorX = take(592)
 const bachelorPlaces = years(bachelorYears, bachelorYears.map((_, i) => (i === bachelorYears.length - 1 ? bachelorProjects.length : 0)))
-const jobsPlace = role(jobs.tasks.length, 390)
+const jobsPlace = role(jobs.tasks, 390)
 const masterX = take(592)
 const masterPlaces = years(masterYears, masterProjects.map((p) => p.length))
-const assistantPlace = role(assistant.tasks.length, 410)
-const rwbPlace = role(rwb.tasks.length, 590)
+const assistantPlace = role(assistant.tasks, 410)
+const rwbPlace = role(rwb.tasks, 590)
 const takedaX = take(1240)
-const takedaRoles = takeda.roles.map((r) => role(r.tasks.length, 450))
+const takedaRoles = takeda.roles.map((r) => role(r.tasks, 450))
 const contactX = take(1210)
 
 export const place = {
@@ -148,11 +150,11 @@ export const stopXs = {
 }
 export type StopId = keyof typeof stopXs
 
-const lastCards = (p: { cards: number[] }[]) => p[p.length - 1].cards
 /** Coiffe du bonhomme selon l'endroit où il se trouve. */
 export function hatAt(x: number): 'cap' | 'helmet' | null {
-  if (x > (lastCards(bachelorPlaces)[0] ?? jobsPlace.x) && x < masterX - 40) return 'cap'
-  if (x > (lastCards(masterPlaces).at(-1) ?? assistantPlace.x) && x < rwbPlace.x - 60) return 'cap'
+  // La toque arrive une fois le dernier projet passé, avec quelques confettis (voir walker.ts).
+  if (x > jobsPlace.x + 30 && x < masterX - 40) return 'cap'
+  if (x > assistantPlace.x + 30 && x < rwbPlace.x - 60) return 'cap'
   if (x > rwbPlace.x - 20 && x < contactX - 60) return 'helmet'
   return null
 }
