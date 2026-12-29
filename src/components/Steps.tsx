@@ -3,18 +3,98 @@ import epfl from '../assets/photos/epfl.webp'
 import lycee from '../assets/photos/lycee-ddr.webp'
 import {
   arrival, assistant, bachelor, bachelorProjects, bachelorYears, home, jobs, master, masterProjects, masterYears,
-  maturite, rwb, takeda, type Detail, type Year,
+  maturite, rwb, site, takeda, type CourseFamily, type Detail, type Role, type RoleTheme, type Task, type Year,
 } from '../content'
-import { CARD_W, place, type FamilyBox } from '../layout'
+import { CARD_W, groundY, place, SIGN_W, type BubbleBox } from '../layout'
 import { etape, icone, rond } from '../shapes'
-import { logo } from '../theme'
+import { courseTheme, logo, roleTheme } from '../theme'
 import { Blob } from './Blob'
-import { CourseBubble } from './CourseBubble'
+import { Bubbles } from './Bubble'
 import { DetailCard } from './DetailCard'
 
 /** Position dans la scène horizontale, ignorée dans la page verticale. */
 const at = (x: number, y: number, w?: number, h?: number) =>
   ({ '--x': x, '--y': y, ...(w && { '--w': w }), ...(h && { '--h': h }) }) as CSSProperties
+
+// Inclinaison et décalage des étiquettes, réutilisés en boucle quel que soit le nombre de cours.
+const LABEL_TILTS = [-5, 3, -3, 5, -4, 3, -5, 4]
+const LABEL_SHIFTS = [0, 8, -4, 6, -5, 5, -3, 4]
+
+const courseBubble = (f: CourseFamily) => {
+  const { color, shape } = courseTheme[f.theme]
+  const n = f.courses.length
+  return {
+    id: f.id, name: f.name, sub: `${n} ${site.courses}`, color, shape: shape(n), className: `courses ${f.theme}`,
+    content: (
+      <ul>
+        {f.courses.map((course, i) => (
+          <li
+            key={course}
+            style={{ '--tilt': `${LABEL_TILTS[i % 8]}deg`, '--dy': LABEL_SHIFTS[i % 8], '--i': i } as CSSProperties}
+          >
+            {course}
+          </li>
+        ))}
+      </ul>
+    ),
+  }
+}
+
+const taskBubble = (theme: RoleTheme) => (t: Task) => ({
+  id: t.id, name: t.name, sub: '', color: roleTheme[theme].bubble, text: roleTheme[theme].text, shape: rond, className: 'task',
+  content: (
+    <div className="task-text">
+      {t.subtitle && <strong>{t.subtitle}</strong>}
+      {t.points.map((p) => (
+        <p key={p}>{p}</p>
+      ))}
+    </div>
+  ),
+})
+
+/** Panneau planté au bord du chemin, qui annonce une série de projets. */
+function Signpost({ x, count, detail }: { x: number; count: number; detail: string }) {
+  const top = 236
+  return (
+    <div className="signpost" data-at={x + 40} style={at(x, top, SIGN_W, groundY(x + SIGN_W / 2) - top)}>
+      <p>
+        <strong>{site.sign}</strong>
+        <span>
+          {count} {count > 1 ? site.signCount.many : site.signCount.one} · {detail}
+        </span>
+      </p>
+    </div>
+  )
+}
+
+type RoleProps = { role: Role; place: { x: number; tasks: BubbleBox[] }; logoName?: string; openId: string | null; toggle: (id: string) => void }
+
+/** Une expérience : un blob de présentation, puis une bulle par tâche. */
+function RoleStep({ role, place: { x, tasks }, logoName, openId, toggle }: RoleProps) {
+  const big = role.theme === 'ems' || role.theme === 'ehs'
+  const w = big ? 450 : role.theme === 'jobs' ? 390 : 410
+  return (
+    <section className={`step role ${role.theme}`}>
+      <div className="role-blob" data-at={x + 60} style={at(x, big ? 120 : 150, w, big ? 460 : 400)}>
+        <Blob shape={etape} color={roleTheme[role.theme].blob} />
+        <div>
+          {role.dates && <p className="tag role-dates">{role.dates}</p>}
+          <h3>{role.title}</h3>
+          {logoName ? <img src={logo(logoName)} alt={role.summary} /> : <p>{role.summary}</p>}
+          {role.note && <p className="note">{role.note}</p>}
+          {role.link && (
+            <a className="pill" href={role.link.url} target="_blank" rel="noreferrer">
+              {role.link.label}
+            </a>
+          )}
+        </div>
+      </div>
+      <div className="tasks">
+        <Bubbles items={role.tasks.map(taskBubble(role.theme))} boxes={tasks} openId={openId} toggle={toggle} />
+      </div>
+    </section>
+  )
+}
 
 type DegreeProps = {
   id: string
@@ -49,42 +129,29 @@ type YearsProps = {
   projects: Detail[][]
   tone: string
   color: string
-  openFamily: string | null
+  openId: string | null
   toggle: (id: string) => void
 }
 
-function Years({ years, places, projects, tone, color, openFamily, toggle }: YearsProps) {
+function Years({ years, places, projects, tone, color, openId, toggle }: YearsProps) {
   return years.map((y, i) => {
     const { x, boxes } = places[i].year
     return (
       <section key={y.id} className={`step year ${tone}`}>
         {i === 0 ? (
-          <h3 className="tag year-tag" data-at={x + 90} style={at(x + 26, 112)}>
+          <h3 className="tag year-tag" data-at={x + 90} style={at(x + 14, 94)}>
             {y.title} <span>{y.dates}</span>
           </h3>
         ) : (
-          <div className="year-node" data-at={x + 60} style={at(x, 176, 280, 250)}>
+          <div className="year-node" data-at={x + 60} style={at(x, 160, 330, 290)}>
             <Blob shape={rond} color={color} />
             <h3>
               {y.title} <span>{y.dates}</span>
             </h3>
           </div>
         )}
-        {y.families.map((f, j) => {
-          const b: FamilyBox = boxes[j]
-          const rel = {
-            ...at(b.closed.x, b.closed.y, b.closed.w, b.closed.h),
-            '--ox': b.open.x - b.closed.x,
-            '--oy': b.open.y - b.closed.y,
-            '--ow': b.open.w,
-            '--oh': b.open.h,
-          } as CSSProperties
-          return (
-            <div key={f.id} className="slot" data-at={b.closed.x + 50} style={rel}>
-              <CourseBubble family={f} open={openFamily === f.id} onToggle={() => toggle(f.id)} />
-            </div>
-          )
-        })}
+        <Bubbles items={y.families.map(courseBubble)} boxes={boxes} openId={openId} toggle={toggle} />
+        {projects[i]?.length > 0 && <Signpost x={places[i].sign} count={projects[i].length} detail={y.title} />}
         {projects[i]?.map((p, j) => (
           <Slot key={p.id} x={places[i].cards[j]} y={j % 2 ? 222 : 184}>
             <DetailCard detail={p} />
@@ -101,7 +168,7 @@ const Slot = ({ x, y, w = CARD_W, children }: { x: number; y: number; w?: number
   </div>
 )
 
-export function Steps({ openFamily, toggle }: { openFamily: string | null; toggle: (id: string) => void }) {
+export function Steps({ openId, toggle }: { openId: string | null; toggle: (id: string) => void }) {
   const p = place
   return (
     <>
@@ -110,40 +177,32 @@ export function Steps({ openFamily, toggle }: { openFamily: string | null; toggl
       <Years
         years={bachelorYears} places={p.bachelorYears} tone="green" color="#007D41"
         projects={bachelorYears.map((_, i) => (i === bachelorYears.length - 1 ? bachelorProjects : []))}
-        openFamily={openFamily} toggle={toggle}
+        openId={openId} toggle={toggle}
       />
 
-      <section className="step jobs">
-        <Slot x={p.jobs} y={232} w={350}>
-          <DetailCard detail={jobs} className="small" />
-        </Slot>
-      </section>
+      <RoleStep role={jobs} place={p.jobs} openId={openId} toggle={toggle} />
 
       <Degree id="master" x={p.master} color="#AE8DF5" photo={epfl} data={master} />
       <Years
         years={masterYears} places={p.masterYears} tone="violet" color="#AE8DF5" projects={masterProjects}
-        openFamily={openFamily} toggle={toggle}
+        openId={openId} toggle={toggle}
       />
 
-      <section className="step assistant">
-        <Slot x={p.assistant} y={196}>
-          <DetailCard detail={assistant} />
-        </Slot>
-      </section>
+      <RoleStep role={assistant} place={p.assistant} logoName="epfl" openId={openId} toggle={toggle} />
 
       <section className="step job rwb" id="rwb">
-        <div className="step-blob" data-at={p.rwb + 60} style={at(p.rwb, 96, 580, 490)}>
+        <div className="step-blob" data-at={p.rwb.x + 60} style={at(p.rwb.x, 96, 580, 490)}>
           <Blob shape={etape} color="#D3B094" />
         </div>
-        <p className="tag dates" data-at={p.rwb + 40} style={at(p.rwb - 40, 112)}>{rwb.dates}</p>
-        <h2 data-at={p.rwb + 160} style={at(p.rwb + 80, 216, 430)}>{rwb.title}</h2>
-        <img className="logo-round" data-at={p.rwb + 200} style={at(p.rwb + 196, 370, 160, 155)} src={logo('rwb')} alt="" />
-        <p className="tag place" data-at={p.rwb + 260} style={at(p.rwb + 330, 478)}>
+        <p className="tag dates" data-at={p.rwb.x + 40} style={at(p.rwb.x - 40, 112)}>{rwb.dates}</p>
+        <h2 data-at={p.rwb.x + 160} style={at(p.rwb.x + 80, 216, 430)}>{rwb.title}</h2>
+        <img className="logo-round" data-at={p.rwb.x + 200} style={at(p.rwb.x + 196, 370, 160, 155)} src={logo('rwb')} alt="" />
+        <p className="tag place" data-at={p.rwb.x + 260} style={at(p.rwb.x + 330, 478)}>
           <strong>{rwb.company}</strong> {rwb.place}
         </p>
-        <Slot x={p.rwb + 650} y={190}>
-          <DetailCard detail={rwb.detail} />
-        </Slot>
+        <div className="tasks">
+          <Bubbles items={rwb.tasks.map(taskBubble('rwb'))} boxes={p.rwb.tasks} openId={openId} toggle={toggle} />
+        </div>
       </section>
 
       <section className="step job takeda" id="takeda">
@@ -157,12 +216,11 @@ export function Steps({ openFamily, toggle }: { openFamily: string | null; toggl
         <p className="highlight" data-at={p.takeda + 760} style={at(p.takeda + 670, 196, 520)}>
           <span>{takeda.highlight.before}</span> <strong>{takeda.highlight.figure}</strong> <span>{takeda.highlight.after}</span>
         </p>
-        {takeda.details.map((d, i) => (
-          <Slot key={d.id} x={p.takeda + 1240 + i * 462} y={i % 2 ? 222 : 184}>
-            <DetailCard detail={d} />
-          </Slot>
-        ))}
       </section>
+
+      {takeda.roles.map((role, i) => (
+        <RoleStep key={role.theme} role={role} place={p.takedaRoles[i]} openId={openId} toggle={toggle} />
+      ))}
 
       <Arrival />
     </>

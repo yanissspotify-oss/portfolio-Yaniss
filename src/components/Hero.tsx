@@ -134,6 +134,9 @@ export function Hero({ ref, onStart }: { ref: Ref<HTMLElement>; onStart: (e: Mou
       <svg className="trail" aria-hidden="true">
         <path />
       </svg>
+      <svg className="banner-top" viewBox="0 0 560 74" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 74C-8 40 34 18 92 22 150 26 186 2 262 4 336 6 372 26 436 20 512 14 572 40 560 74Z" fill="#32C8FF" />
+      </svg>
       <div className="hero-name">
         <svg viewBox="0 0 560 92" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 0C22 46 66 84 118 82 172 80 196 58 254 60 318 62 362 92 432 90 500 88 542 56 560 0Z" fill="#FAE056" />

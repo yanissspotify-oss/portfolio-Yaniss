@@ -36,7 +36,7 @@ export function useDescent(enabled: boolean, track: RefObject<HTMLElement | null
       svg.style.transform = `translate3d(${railX(y)}px,${top + y - groundY(d) * SCALE}px,0)`
       if (frame % 12 === 0) {
         const here = steps.findLast((s) => s.getBoundingClientRect().top < top + y)?.classList
-        hat = here?.contains('job') ? 'helmet' : here?.contains('jobs') || here?.contains('assistant') ? 'cap' : null
+        hat = here?.contains('job') || here?.contains('ems') || here?.contains('ehs') ? 'helmet' : here?.contains('jobs') || here?.contains('assistant') ? 'cap' : null
       }
       walker.update(d, dt, time, hat, railHeight - y < window.innerHeight * 0.4 + 30)
     }

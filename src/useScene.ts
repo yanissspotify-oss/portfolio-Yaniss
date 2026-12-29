@@ -64,6 +64,7 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
     const backdrop = refs.backdrop.current!
     const figure = refs.figure.current!
     const marker = refs.marker.current!
+    const segments = [...marker.parentElement!.querySelectorAll<HTMLElement>('.progress i')]
     const heroTrail = hero.querySelector('.trail path')!
     const worldTrail = world.querySelector('.trail-end')!
     const ground = world.querySelector('.ground')!
@@ -154,10 +155,16 @@ export function useScene(enabled: boolean, refs: Refs, api: RefObject<SceneApi |
       while (i > 0 && offset < goal(i) - 2) i--
       const next = Math.min(STOPS.length - 1, i + 1)
       const span = goal(next) - goal(i)
-      const f = (i + (span > 0 ? Math.min(1, (offset - goal(i)) / span) : 0)) / (STOPS.length - 1)
-      marker.style.transform = `translate3d(${f * 100}%,0,0)`
-      if (STOPS[i][0] !== stop) {
-        stop = STOPS[i][0]
+      const f = i + (span > 0 ? Math.min(1, Math.max(0, (offset - goal(i)) / span)) : 0)
+      marker.style.transform = `translate3d(${(f / (STOPS.length - 1)) * 100}%,0,0)`
+      segments.forEach((s, k) => {
+        s.style.transform = `scaleX(${Math.min(1, Math.max(0, f - k))})`
+      })
+      // La phase change dès que le nouveau blob arrive vers le bonhomme.
+      let phase = i
+      if (next > i && offset > goal(next) - 480 * unit) phase = next
+      if (STOPS[phase][0] !== stop) {
+        stop = STOPS[phase][0]
         events.onStop(stop)
       }
       if (!moved && offset > 4) {

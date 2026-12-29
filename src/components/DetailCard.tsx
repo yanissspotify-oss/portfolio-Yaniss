@@ -23,7 +23,7 @@ function SolarVisual() {
 }
 
 /** Carte « papier » qui s'agrandit en panneau de détails. */
-export function DetailCard({ detail, className = '' }: { detail: Detail; className?: string }) {
+export function DetailCard({ detail }: { detail: Detail }) {
   const card = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const closing = useRef(false)
@@ -74,16 +74,18 @@ export function DetailCard({ detail, className = '' }: { detail: Detail; classNa
 
   return (
     <>
-      <button ref={card} type="button" className={`card ${className}`} style={colors} aria-haspopup="dialog" onClick={open}>
+      <button ref={card} type="button" className="card" style={colors} aria-haspopup="dialog" onClick={open}>
         <Blob shape={papier} color={look.paper} />
         <span className="card-icon">
           <Blob shape={icone} color={look.blob} />
           <img src={icon(look.icons[0])} alt="" />
         </span>
+        <span className="card-kind">
+          {site.project} <span>{detail.tag}</span>
+        </span>
         <strong className="card-title">{detail.title}</strong>
         <span className="card-summary">{detail.summary}</span>
         <span className="card-more">{site.seeDetails}</span>
-        <span className="card-tag">{detail.tag}</span>
       </button>
 
       <dialog
@@ -104,23 +106,13 @@ export function DetailCard({ detail, className = '' }: { detail: Detail; classNa
           <button type="button" className="close" onClick={close} aria-label={site.close} />
           <h3 id={`${detail.id}-titre`}>{detail.title}</h3>
           <p className="panel-lead">{detail.summary}</p>
-          {detail.sections.map((s, i) => (
-            <div key={i} className="panel-section">
-              {s.title && <h4>{s.title}</h4>}
-              <ul>
-                {s.points.map((p) => (
-                  <li key={p}>{p}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <ul>
+            {detail.points.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
           {detail.theme === 'solaire' && <SolarVisual />}
           <div className="panel-foot">
-            {detail.link && (
-              <a className="pill" href={detail.link.url} target="_blank" rel="noreferrer">
-                {detail.link.label}
-              </a>
-            )}
             {detail.theme !== 'solaire' && (
               <span className="panel-icons" aria-hidden="true">
                 {!look.logos?.length || look.icons.length > 1
@@ -130,7 +122,7 @@ export function DetailCard({ detail, className = '' }: { detail: Detail; classNa
               </span>
             )}
             <p className="panel-meta">
-              {detail.context} · {detail.tag}
+              {detail.context} · {site.project.toLowerCase()} de {detail.tag}
             </p>
           </div>
         </div>

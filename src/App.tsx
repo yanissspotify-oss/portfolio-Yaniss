@@ -3,10 +3,11 @@ import { Blob } from './components/Blob'
 import { Hero } from './components/Hero'
 import { Steps } from './components/Steps'
 import { WalkerFigure } from './components/WalkerFigure'
-import { journey, site, stops } from './content'
+import { bachelorYears, journey, masterYears, site, stops } from './content'
 import { place, STAGE_HEIGHT, WORLD_WIDTH, type StopId } from './layout'
 import { etape, galet, rond } from './shapes'
 import { useDescent } from './useDescent'
+import { phaseColor } from './theme'
 import { useScene, type SceneApi } from './useScene'
 
 const wide = matchMedia('(min-width: 900px)')
@@ -32,7 +33,11 @@ const BACKDROP = Array.from({ length: Math.ceil((WORLD_WIDTH * 0.72 + 1700) / 56
   style: { '--x': 520 + i * 560, '--y': [60, 330, 80, 250][i % 4], '--w': 480 + (i % 3) * 60, '--h': 450 + ((i * 2) % 3) * 60 },
 }))
 
-const ARROWS = [...place.bachelorYears, ...place.masterYears].flatMap((p) => p.year.boxes)
+const YEARS = [...bachelorYears, ...masterYears]
+const ARROWS = [...place.bachelorYears, ...place.masterYears].flatMap((p, i) =>
+  p.year.boxes.map((box) => ({ ...box, families: YEARS[i].families.map((f) => f.id) })),
+)
+const STOP_IDS = Object.keys(stops) as StopId[]
 
 export function App() {
   const mode = useMode()
@@ -63,10 +68,10 @@ export function App() {
 
   useEffect(() => {
     if (!openFamily) return
-    const zone = document.querySelector<HTMLElement>(`[data-family="${openFamily}"] .courses`)
+    const zone = document.querySelector<HTMLElement>(`[data-family="${openFamily}"] .opened`)
     if (zone) {
-      // Taille finale du blob, sans la mise à l'échelle de l'animation d'ouverture.
-      const r = zone.offsetParent!.getBoundingClientRect()
+      // Place finale du blob, sans les animations d'ouverture ou d'écartement en cours.
+      const r = zone.closest('.slot')!.getBoundingClientRect()
       api.current?.reveal(new DOMRect(r.left + zone.offsetLeft, r.top, zone.offsetWidth, zone.offsetHeight))
     }
     const onKey = (e: KeyboardEvent) => {
@@ -111,13 +116,13 @@ export function App() {
                 <path className="trail-end" />
                 <path className="ground" />
                 {ARROWS.map((a, i) => (
-                  <g key={i} data-at={a.closed.x + 10} className="arrow">
+                  <g key={i} data-at={a.closed.x + 10} className={`arrow ${openFamily && a.families.includes(openFamily) ? 'away' : ''}`}>
                     <path pathLength="1" d={a.arrow} />
                     <path className="tip" d={a.tip} />
                   </g>
                 ))}
               </svg>
-              <Steps openFamily={openFamily} toggle={(id) => setOpenFamily((o) => (o === id ? null : id))} />
+              <Steps openId={openFamily} toggle={(id) => setOpenFamily((o) => (o === id ? null : id))} />
             </div>
           </div>
           {scene && (
@@ -126,10 +131,15 @@ export function App() {
                 {site.scrollHint} <span aria-hidden="true">→</span>
               </p>
               <nav className="timeline" aria-label={journey.timelineLabel}>
-                <span ref={marker} className="marker" aria-hidden="true" />
+                <span className="progress" aria-hidden="true">
+                  {STOP_IDS.slice(1).map((_, i) => (
+                    <i key={i} style={{ background: phaseColor[STOP_IDS[i]] }} />
+                  ))}
+                </span>
+                <span ref={marker} className="marker" aria-hidden="true" style={{ '--phase': phaseColor[stop] } as CSSProperties} />
                 <ol>
-                  {(Object.keys(stops) as StopId[]).map((id) => (
-                    <li key={id}>
+                  {STOP_IDS.map((id, i) => (
+                    <li key={id} className={i <= STOP_IDS.indexOf(stop) ? 'reached' : ''} style={{ '--phase': phaseColor[id] } as CSSProperties}>
                       <button type="button" aria-current={stop === id ? 'step' : undefined} onClick={() => api.current?.goTo(id)}>
                         {stops[id]}
                       </button>

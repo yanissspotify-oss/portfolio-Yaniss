@@ -6,9 +6,23 @@ export type Year = { id: string; title: string; dates: string; families: CourseF
 
 export type CardTheme =
   | 'solaire' | 'film' | 'villes' | 'suisse' | 'graviere' | 'verre' | 'microbes' | 'glycerol'
-  | 'jobs' | 'assistant' | 'rwb' | 'takeda'
 
-/** Une carte (projet ou expérience) : titre et résumé visibles, le reste au clic. */
+/** Une tâche d'une expérience : une petite bulle, son détail au clic. */
+export type Task = { id: string; name: string; subtitle?: string; points: string[] }
+
+export type RoleTheme = 'jobs' | 'assistant' | 'rwb' | 'ems' | 'ehs'
+/** Une expérience : un blob avec titre et résumé, puis une bulle par tâche. */
+export type Role = {
+  theme: RoleTheme
+  title: string
+  dates?: string
+  summary: string
+  note?: string
+  link?: { label: string; url: string }
+  tasks: Task[]
+}
+
+/** Une carte de projet : titre et résumé visibles, le reste au clic. */
 export type Detail = {
   id: string
   theme: CardTheme
@@ -18,8 +32,7 @@ export type Detail = {
   tag: string
   /** Contexte affiché dans le panneau. */
   context: string
-  sections: { title?: string; points: string[] }[]
-  link?: { label: string; url: string }
+  points: string[]
 }
 
 /** Mettre l'adresse à la place de 'TODO' quand le site est en ligne. */
@@ -31,9 +44,13 @@ export const site = {
   title: 'Yaniss Augot, ingénieur en environnement EPFL',
   scrollHint: 'Défiler pour avancer',
   courses: 'cours',
+  project: 'Projet',
+  detail: 'Détail',
+  /** Panneau planté avant chaque série de projets. */
+  sign: 'Place aux projets !',
+  signCount: { one: 'projet', many: 'projets' },
   close: 'Fermer',
   seeDetails: 'Voir les détails',
-  seeProject: 'Voir le projet',
   openSite: 'Ouvrir le site',
   soon: 'Bientôt en ligne',
 }
@@ -223,36 +240,34 @@ export const bachelorProjects: Detail[] = [
     theme: 'solaire',
     title: 'ACV de panneaux solaires en Norvège',
     summary: 'Le photovoltaïque est-il vraiment avantageux dans un pays à l’électricité déjà renouvelable ?',
-    tag: 'Projet de 4 mois',
+    tag: '4 mois',
     context: 'Bachelor, 3ème année',
-    sections: [
-      {
-        points: [
+    points: [
           'Analyse de cycle de vie complète, du berceau à la tombe : fabrication, transport, exploitation, fin de vie.',
           'Bénéfice environnemental réel évalué face à l’électricité du réseau norvégien.',
         ],
-      },
-    ],
   },
 ]
 
-export const jobs: Detail = {
-  id: 'jobs',
+export const jobs: Role = {
   theme: 'jobs',
   title: 'Jobs étudiants',
-  summary: 'Deux emplois à 20 % autour du dossier de santé : CARA et MonDossierSanté.',
-  tag: '2022–2023',
-  context: 'À 20 %',
-  sections: [
+  dates: '2022–2023',
+  summary: 'Deux emplois à 20 % autour du dossier de santé.',
+  tasks: [
     {
-      title: 'CARA, canton de Vaud · avr.–sept. 2023, 20 %',
+      id: 'cara',
+      name: 'CARA',
+      subtitle: 'Canton de Vaud · avr.–sept. 2023, 20 %',
       points: [
         'Promotion du dossier électronique du patient auprès des cliniques, hôpitaux et médecins.',
         'Analyse de données.',
       ],
     },
     {
-      title: 'MonDossierSanté, Neuchâtel · sept. 2022–févr. 2023, 20 %',
+      id: 'mds',
+      name: 'MonDossierSanté',
+      subtitle: 'Neuchâtel · sept. 2022–févr. 2023, 20 %',
       points: ['Accompagnement des usagers et rédaction de fiches tutoriels.'],
     },
   ],
@@ -337,48 +352,36 @@ export const masterProjects: Detail[][] = [
       theme: 'film',
       title: 'Prédire le succès d’un film',
       summary: 'Machine learning pour prédire la note IMDb et les recettes au box-office.',
-      tag: 'Projet de 4 mois',
+      tag: '4 mois',
       context: 'Master, 1ère année',
-      sections: [
-        {
-          points: [
+      points: [
             'Environ 40 000 films : acteurs principaux (sexe, âge, notoriété), synopsis, pays de production, thèmes.',
             'Modèles prédisant les revenus et la note IMDb à partir de ces paramètres.',
           ],
-        },
-      ],
     },
     {
       id: 'villes',
       theme: 'villes',
       title: 'Noter la durabilité des villes',
       summary: 'Une note de durabilité et de qualité de vie pour comparer des villes.',
-      tag: 'Projet de 2 mois',
+      tag: '2 mois',
       context: 'Master, 1ère année',
-      sections: [
-        {
-          points: [
+      points: [
             'Une dizaine d’indicateurs : propreté de l’eau, coût de la vie, CO₂, pollution lumineuse et sonore, pauvreté, « walkability », transports en commun, chômage, pouvoir d’achat.',
             'Indice agrégé et classement des villes.',
           ],
-        },
-      ],
     },
     {
       id: 'suisse-2050',
       theme: 'suisse',
       title: 'Quelles énergies pour la Suisse en 2050 ?',
       summary: 'Évaluation économique (CAPEX et OPEX) de la transition net-zéro.',
-      tag: 'Projet de 2 mois',
+      tag: '2 mois',
       context: 'Master, 1ère année',
-      sections: [
-        {
-          points: [
+      points: [
             'Comparaison des énergies utilisables en Suisse et des baisses de prix probables selon les avancées technologiques.',
             'Diagramme de Sankey attribuant un type d’énergie à chaque secteur, pour estimer CAPEX et OPEX annuels jusqu’en 2050.',
           ],
-        },
-      ],
     },
   ],
   [
@@ -387,76 +390,64 @@ export const masterProjects: Detail[][] = [
       theme: 'graviere',
       title: 'Impact d’une gravière sur la nappe phréatique et la biodiversité',
       summary: 'Modélisation de la nappe et suivi du site, dans la plaine du Rhône.',
-      tag: 'Projet de 4 mois',
+      tag: '4 mois',
       context: 'Master, 2ème année, avec Holcim',
-      sections: [
-        {
-          points: [
+      points: [
             'Modélisation de la nappe avec MODFLOW, dans la plaine du Rhône, en Valais.',
             'Analyses chimiques, suivi des néophytes envahissantes et d’une espèce d’oiseau sur le site.',
           ],
-        },
-      ],
     },
     {
       id: 'verre',
       theme: 'verre',
       title: 'Verre ou plastique au laboratoire ?',
       summary: 'Analyse de cycle de vie d’ustensiles de laboratoire.',
-      tag: 'Projet de 4 mois',
+      tag: '4 mois',
       context: 'Master, 2ème année',
-      sections: [
-        {
-          points: [
+      points: [
             'Verrerie réutilisable comparée au plastique à usage unique : production, utilisation, fin de vie.',
             'Consommations d’énergie et d’eau du lavage et de l’autoclave.',
             'Scénarios d’utilisation et de fin de vie (incinération, durée de vie), analyses de sensibilité.',
           ],
-        },
-      ],
     },
     {
       id: 'microbes',
       theme: 'microbes',
       title: 'Les microbes qui produisent du méthane',
       summary: 'Analyse de réseaux microbiens pour améliorer la production de biométhane.',
-      tag: 'Projet de 4 mois',
+      tag: '4 mois',
       context: 'Master, 2ème année',
-      sections: [
-        {
-          points: [
+      points: [
             'Graphes de co-occurrence pour identifier les micro-organismes qui favorisent ou inhibent la production dans les digesteurs anaérobies.',
             'Définition d’une communauté microbienne type associée à une production élevée.',
           ],
-        },
-      ],
     },
     {
       id: 'glycerol',
       theme: 'glycerol',
       title: 'De l’électricité à partir du glycérol',
       summary: 'Conversion électrochimique du glycérol.',
-      tag: 'Projet de 4 mois',
+      tag: '4 mois',
       context: 'Master, 2ème année',
-      sections: [{ points: ['Variation des paramètres du procédé pour optimiser la production d’électricité.'] }],
+      points: ['Variation des paramètres du procédé pour optimiser la production d’électricité.'],
     },
   ],
 ]
 
-export const assistant: Detail = {
-  id: 'assistant',
+export const assistant: Role = {
   theme: 'assistant',
   title: 'Assistant de cours, analyses multivariées',
-  summary: 'Refonte du cours en notebooks R.',
-  tag: 'Juin–nov. 2025',
-  context: 'EPFL',
-  sections: [
+  dates: 'Juin–nov. 2025',
+  summary: 'EPFL',
+  tasks: [
     {
+      id: 'notebooks',
+      name: 'Notebooks R',
       points: [
         'Refonte du cours en notebooks R : statistiques multivariées, tests d’hypothèses, arbres de décision et boosted trees.',
-        'Exercices, corrections et quiz.',
       ],
     },
+    { id: 'exercices', name: 'Exercices & quiz', points: ['Exercices, corrections et quiz.'] },
   ],
 }
 
@@ -465,24 +456,34 @@ export const rwb = {
   title: 'Stagiaire ingénieur hydraulicien',
   company: 'RWB Valais SA',
   place: 'Martigny',
-  detail: {
-    id: 'rwb',
-    theme: 'rwb',
-    title: 'Les réseaux d’eau des communes',
-    summary: 'Modélisation des réseaux d’eau et automatisation du traitement des données d’inspection.',
-    tag: 'Stage',
-    context: 'RWB Valais SA, Martigny',
-    sections: [
-      {
-        points: [
-          'Modélisation de réseaux d’évacuation et de distribution des eaux pour des communes ; appui sur des projets de STEP.',
-          'Automatisation du traitement des données d’inspection (Python, SQL, QGIS) et transformation d’abaques hydrauliques en modèles de calcul.',
-          'Évaluation d’appels d’offres et suivi de chantiers avec les chefs de projet, dont le contrôle des prix.',
-          'Proposition « ville éponge » pour un prix : comment encourager les villes à se lancer.',
-        ],
-      },
-    ],
-  } as Detail,
+  tasks: [
+    {
+      id: 'reseaux',
+      name: 'Réseaux d’eau',
+      points: [
+        'Modélisation de réseaux d’évacuation et de distribution des eaux pour des communes ; appui sur des projets de STEP.',
+      ],
+    },
+    {
+      id: 'automatisation',
+      name: 'Données & automatisation',
+      points: [
+        'Automatisation du traitement des données d’inspection (Python, SQL, QGIS) et transformation d’abaques hydrauliques en modèles de calcul.',
+      ],
+    },
+    {
+      id: 'chantiers',
+      name: 'Chantiers & appels d’offres',
+      points: [
+        'Évaluation d’appels d’offres et suivi de chantiers avec les chefs de projet, dont le contrôle des prix.',
+      ],
+    },
+    {
+      id: 'eponge',
+      name: 'Ville éponge',
+      points: ['Proposition « ville éponge » pour un prix : comment encourager les villes à se lancer.'],
+    },
+  ] as Task[],
 }
 
 export const takeda = {
@@ -490,44 +491,62 @@ export const takeda = {
   title: 'Takeda Pharmaceuticals',
   place: 'Neuchâtel',
   highlight: { before: 'Jusqu’à', figure: '500 000 CHF', after: 'd’économies par an' },
-  details: [
+  roles: [
     {
-      id: 'ems',
-      theme: 'takeda',
+      theme: 'ems',
       title: 'Chef de projet, Energy Management System',
       summary: 'Réduire les consommations d’électricité, d’eau et de gaz d’un site de production.',
-      tag: 'Projet de master, note 5.75/6',
-      context: 'Takeda, Neuchâtel',
-      sections: [
+      note: 'Projet de master, note 5.75/6',
+      link: { label: 'Voir le projet', url: 'https://energy-mapping.vercel.app' },
+      tasks: [
         {
+          id: 'audit',
+          name: 'Audit énergétique',
           points: [
-            'Jusqu’à 500 000 CHF d’économies chiffrées par an.',
-            'Audit énergétique : cartographie des utilités (vapeur, froid, CVC, eau, électricité), données de 180 points de mesure.',
-            'Analyse en Python de deux ans de consommations et de factures : baseline, surconsommations, fuites, indicateurs de performance (ISO 50001).',
-            'Solutions étudiées : CVC, tours de refroidissement, pompes à chaleur, récupération de chaleur, photovoltaïque.',
-            'Initiation à l’estimation de CAPEX et aux appels d’offres.',
+            'Cartographie des utilités (vapeur, froid, CVC, eau, électricité), données de 180 points de mesure.',
           ],
         },
+        {
+          id: 'analyse',
+          name: 'Analyse en Python',
+          points: [
+            'Deux ans de consommations et de factures : baseline, surconsommations, fuites, indicateurs de performance (ISO 50001).',
+          ],
+        },
+        {
+          id: 'solutions',
+          name: 'Solutions étudiées',
+          points: ['CVC, tours de refroidissement, pompes à chaleur, récupération de chaleur, photovoltaïque.'],
+        },
+        {
+          id: 'capex',
+          name: 'CAPEX & appels d’offres',
+          points: ['Initiation à l’estimation de CAPEX et aux appels d’offres.'],
+        },
       ],
-      link: { label: 'Voir le projet', url: 'https://energy-mapping.vercel.app' },
     },
     {
-      id: 'ehs',
-      theme: 'takeda',
+      theme: 'ehs',
       title: 'Stagiaire EHS',
       summary: 'Digitaliser les permis de travail et suivre les risques du site.',
-      tag: 'Stage',
-      context: 'Takeda, Neuchâtel',
-      sections: [
+      tasks: [
         {
+          id: 'powerapps',
+          name: 'Power Apps',
           points: [
-            'Applications Power Apps pour digitaliser les permis de travail et le suivi des entrées et sorties du site.',
-            'Tableaux de bord Power BI : permis à risque, détection des co-activités, alertes de renouvellement des formations.',
+            'Applications pour digitaliser les permis de travail et le suivi des entrées et sorties du site.',
+          ],
+        },
+        {
+          id: 'powerbi',
+          name: 'Power BI',
+          points: [
+            'Tableaux de bord : permis à risque, détection des co-activités, alertes de renouvellement des formations.',
           ],
         },
       ],
     },
-  ] as Detail[],
+  ] as Role[],
 }
 
 export const arrival = {

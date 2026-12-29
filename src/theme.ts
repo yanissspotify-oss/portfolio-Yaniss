@@ -1,4 +1,4 @@
-import type { CardTheme, CourseTheme } from './content'
+import type { CardTheme, CourseTheme, RoleTheme } from './content'
 import { etape, etoile, galet, large, type Shape } from './shapes'
 
 const icons = import.meta.glob<string>('./assets/icones/*.webp', { eager: true, import: 'default' })
@@ -27,8 +27,18 @@ export const cardTheme: Record<CardTheme, Look> = {
   verre: { paper: '#C4F7DF', title: '#007D41', blob: '#69D4A0', soft: '#EDFFF7', icons: ['eprouvette', 'co2'], logos: ['epfl'] },
   microbes: { paper: '#FFE3B5', title: '#A84600', blob: '#F4B66B', soft: '#FFF5E3', icons: ['microbes', 'dashboard'], logos: ['epfl'] },
   glycerol: { paper: '#EFE2A0', title: '#6B5900', blob: '#CDB02A', soft: '#FBF6DC', icons: ['electricite', 'chimie'], logos: ['epfl'] },
-  jobs: { paper: '#E8EBF2', title: '#44506E', blob: '#C9D1E2', soft: '#F8F9FC', icons: ['epingle'] },
-  assistant: { paper: '#E6D3FF', title: '#6B1FA0', blob: '#C9A9FA', soft: '#F6EFFF', icons: ['dashboard'], logos: ['epfl'] },
-  rwb: { paper: '#D9DDE1', title: '#4A5159', blob: '#D3B094', soft: '#F4F5F6', icons: ['goutte'], logos: ['rwb'] },
-  takeda: { paper: '#FFC9C9', title: '#C4161C', blob: '#FF8787', soft: '#FFECEC', icons: ['usine'], logos: ['takeda'] },
+}
+
+/** Expériences : couleur du blob, couleur des bulles de tâches et de leur texte. */
+export const roleTheme: Record<RoleTheme, { blob: string; bubble: string; text: string }> = {
+  jobs: { blob: '#C9D1E2', bubble: '#44506E', text: '#FFFFFF' },
+  assistant: { blob: '#E0CCFF', bubble: '#6B1FA0', text: '#FFFFFF' },
+  rwb: { blob: '#D3B094', bubble: '#5B636B', text: '#FFFFFF' },
+  ems: { blob: '#FFC9C9', bubble: '#C4161C', text: '#FFFFFF' },
+  ehs: { blob: '#FFC9C9', bubble: '#FF8787', text: '#4A0508' },
+}
+
+/** Couleur de chaque phase, reprise sur la frise : celle du blob principal. */
+export const phaseColor = {
+  maturite: '#3568E0', bachelor: '#007D41', master: '#AE8DF5', rwb: '#D3B094', takeda: '#FF8787', contact: '#3A53BF',
 }
