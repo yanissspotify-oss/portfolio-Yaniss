@@ -83,6 +83,13 @@ function RoleStep({ role, place: { x, tasks }, logoName, openId, toggle }: RoleP
           {role.dates && <p className="tag role-dates">{role.dates}</p>}
           <h3>{role.title}</h3>
           {logoName ? <img src={logo(logoName)} alt={role.summary} /> : <p>{role.summary}</p>}
+          {role.logos && (
+            <div className="role-logos">
+              {role.logos.map((l) => (
+                <img key={l.file} src={logo(l.file)} alt={l.alt} />
+              ))}
+            </div>
+          )}
           {role.note && <p className="note">{role.note}</p>}
           {role.link && (
             <a className="pill" href={role.link.url} target="_blank" rel="noreferrer">
@@ -166,7 +173,7 @@ type PicksProps = { degree: keyof typeof essentialProjects; tone: string; sign: 
 function Picks({ degree, tone, sign, cards }: PicksProps) {
   const { sign: detail, projects } = essentialProjects[degree]
   return (
-    <section className={`step year ${tone}`} data-cap>
+    <section className={`step year ${tone}`}>
       <Signpost x={sign} count={projects.length} detail={detail} />
       {projects.map((p, j) => (
         <Slot key={p.id} x={cards[j]} y={j % 2 ? 222 : 184}>
@@ -193,7 +200,7 @@ export function Steps({ layout, openId, toggle, onMore }: StepsProps) {
         openId={openId} toggle={toggle}
       />}
 
-      {p.jobs && <RoleStep role={jobs} place={p.jobs} openId={openId} toggle={toggle} />}
+      <RoleStep role={jobs} place={p.jobs} openId={openId} toggle={toggle} />
 
       <Degree id="master" x={p.master} color="#AE8DF5" photo={epfl} data={master} />
       {full && <Years
@@ -202,7 +209,7 @@ export function Steps({ layout, openId, toggle, onMore }: StepsProps) {
       />}
       {p.masterPicks && <Picks degree="master" tone="violet" {...p.masterPicks} />}
 
-      {p.assistant && <RoleStep role={assistant} place={p.assistant} logoName="epfl" openId={openId} toggle={toggle} />}
+      <RoleStep role={assistant} place={p.assistant} logoName="epfl" openId={openId} toggle={toggle} />
 
       <section className="step job rwb" id="rwb">
         <div className="step-blob" data-at={p.rwb.x + 60} style={at(p.rwb.x, 96, 580, 490)}>

@@ -136,16 +136,12 @@ function build(route: Route) {
   const maturite = full ? take(740) : null
   const bachelor = take(full ? 592 : 640)
   const bachelorPlaces = full ? years(bachelorYears, bachelorYears.map((_, i) => (i === bachelorYears.length - 1 ? bachelorProjects.length : 0))) : []
-  const jobsPlace = full ? role(jobs.tasks, 390) : null
   const bachelorPicks = full ? null : picks(essentialProjects.bachelor.projects.length)
-  const bachelorEnd = cursor
-  if (!full) cursor += 190
+  const jobsPlace = role(jobs.tasks, 390)
   const master = take(full ? 592 : 640)
   const masterPlaces = full ? years(masterYears, masterProjects.map((p) => p.length)) : []
   const masterPicks = full ? null : picks(essentialProjects.master.projects.length)
-  const masterEnd = cursor
-  if (!full) cursor += 190
-  const assistantPlace = full ? role(assistant.tasks, 410) : null
+  const assistantPlace = role(assistant.tasks, 410)
   const rwbPlace = role(rwb.tasks, 590)
   const takedaX = take(1240)
   const takedaRoles = takeda.roles.map((r) => role(r.tasks, 450))
@@ -154,8 +150,8 @@ function build(route: Route) {
 
   // La toque arrive une fois le dernier projet passé, avec quelques confettis (voir walker.ts).
   const hats: HatZone[] = [
-    { hat: 'cap', from: jobsPlace ? jobsPlace.x + 30 : bachelorEnd - 60, to: master - 40 },
-    { hat: 'cap', from: assistantPlace ? assistantPlace.x + 30 : masterEnd - 60, to: rwbPlace.x - 60 },
+    { hat: 'cap', from: jobsPlace.x + 30, to: master - 40 },
+    { hat: 'cap', from: assistantPlace.x + 30, to: rwbPlace.x - 60 },
     { hat: 'helmet', from: rwbPlace.x - 20, to: contact - 60 },
   ]
 
@@ -164,8 +160,8 @@ function build(route: Route) {
   const register = (items: { id: string }[], boxes?: BubbleBox[]) => boxes && items.forEach((item, i) => (bubbles[item.id] = boxes[i]))
   bachelorYears.forEach((y, i) => register(y.families, bachelorPlaces[i]?.year.boxes))
   masterYears.forEach((y, i) => register(y.families, masterPlaces[i]?.year.boxes))
-  register(jobs.tasks, jobsPlace?.tasks)
-  register(assistant.tasks, assistantPlace?.tasks)
+  register(jobs.tasks, jobsPlace.tasks)
+  register(assistant.tasks, assistantPlace.tasks)
   register(rwb.tasks, rwbPlace.tasks)
   takeda.roles.forEach((r, i) => register(r.tasks, takedaRoles[i].tasks))
 

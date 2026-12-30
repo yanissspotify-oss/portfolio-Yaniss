@@ -17,6 +17,8 @@ export type Role = {
   title: string
   dates?: string
   summary: string
+  /** Logos (src/assets/logos) affichés sous le résumé. */
+  logos?: { file: string; alt: string }[]
   note?: string
   link?: { label: string; url: string }
   tasks: Task[]
@@ -264,6 +266,10 @@ export const jobs: Role = {
   title: 'Jobs étudiants',
   dates: '2022–2023',
   summary: 'Deux emplois à 20 % autour du dossier de santé.',
+  logos: [
+    { file: 'cara', alt: 'CARA' },
+    { file: 'mon-dossier-sante', alt: 'Mon Dossier Santé' },
+  ],
   tasks: [
     {
       id: 'cara',

@@ -46,11 +46,8 @@ export function useDescent(enabled: boolean, layout: Layout, track: RefObject<HT
       const y = Math.min(landing, Math.max(START, lerp(window.innerHeight * 0.6 - top, landing, ease(clamp(1 - left / 420, 0, 1)))))
       svg.style.transform = `translate3d(0,${top + y}px,0)`
       if (frame % 12 === 0) {
-        const step = steps.findLast((s) => s.getBoundingClientRect().top < top + y)
-        const here = step?.classList
-        // Version courte : la toque arrive après le dernier projet du diplôme.
-        const graduated = step?.hasAttribute('data-cap') && step.getBoundingClientRect().bottom < top + y + 120
-        hat = graduated ? 'cap' : here?.contains('job') || here?.contains('ems') || here?.contains('ehs') ? 'helmet' : here?.contains('jobs') || here?.contains('assistant') ? 'cap' : null
+        const here = steps.findLast((s) => s.getBoundingClientRect().top < top + y)?.classList
+        hat = here?.contains('job') || here?.contains('ems') || here?.contains('ehs') ? 'helmet' : here?.contains('jobs') || here?.contains('assistant') ? 'cap' : null
       }
       climber.descend(y / SCALE, dt, time, hat, {
         wall: (local) => wallX(y + local * SCALE) / SCALE,
