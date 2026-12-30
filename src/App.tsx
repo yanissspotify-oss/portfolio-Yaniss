@@ -34,11 +34,11 @@ const backdropFor = (width: number) => Array.from({ length: Math.ceil((width * 0
 }))
 
 const ROUTES: Route[] = ['essentiel', 'complet']
-/** L'adresse terminée par ?essentiel ouvre directement la version courte. */
-const readRoute = (): Route => (new URLSearchParams(location.search).has('essentiel') ? 'essentiel' : 'complet')
+/** La version courte s'affiche par défaut ; l'adresse terminée par ?complet ouvre la version complète. */
+const readRoute = (): Route => (new URLSearchParams(location.search).has('complet') ? 'complet' : 'essentiel')
 function writeRoute(route: Route) {
   try {
-    history.replaceState(null, '', route === 'essentiel' ? '?essentiel' : location.pathname)
+    history.replaceState(null, '', route === 'complet' ? '?complet' : location.pathname)
   } catch {
     // Page affichée dans un cadre qui interdit de changer l'adresse : le parcours change quand même.
   }
